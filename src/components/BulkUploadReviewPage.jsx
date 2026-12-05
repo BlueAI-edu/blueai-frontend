@@ -39,6 +39,37 @@ const feedbackToText = (value) => {
   return value == null ? '' : String(value);
 };
 
+const sortFeedbackByQuestion = (value) => {
+  return feedbackToText(value)
+    .split(/\r?\n/)
+    .map((line, index) => {
+      // Remove an existing bullet marker so the feedback stays a flat list.
+      const text = line.trim().replace(/^[•*-]\s*/, '');
+      const match = text.match(/^Question\s+(\d+)\s*:/i);
+
+      return {
+        text,
+        questionNumber: match ? Number(match[1]) : null,
+        index,
+      };
+    })
+    .filter((item) => item.text)
+    .sort((a, b) => {
+      // Keep question-labelled feedback before any unlabelled feedback.
+      if (a.questionNumber === null && b.questionNumber !== null) return 1;
+      if (a.questionNumber !== null && b.questionNumber === null) return -1;
+
+      // Sort by question number, preserving original order within each question.
+      if (a.questionNumber !== b.questionNumber) {
+        return a.questionNumber - b.questionNumber;
+      }
+
+      return a.index - b.index;
+    })
+    .map((item) => item.text)
+    .join('\n');
+};
+
 /**
  * Review screen for a bulk class-set upload (#241), shown once a batch
  * reaches status "ready_for_review" (see BulkUploadPage.jsx). Lists each
@@ -331,8 +362,8 @@ export default function BulkUploadReviewPage({ user }) {
         ...prev,
         [submissionId]: {
           total_score: result.total_score ?? 0,
-          www: feedbackToText(result.www),
-          next_steps: feedbackToText(result.next_steps),
+          www: sortFeedbackByQuestion(result.www),
+          next_steps: sortFeedbackByQuestion(result.next_steps),
           overall_feedback: feedbackToText(result.overall_feedback),
           per_question_scores: result.question_scores ?? {},
           per_question_feedback: result.per_question_feedback ?? [],

@@ -5,6 +5,7 @@ import { mergeReprocessedQuestions, mergeMarkSchemeUpdates, withBaseline } from 
 import DiagramRenderer from '../DiagramRenderer';
 import DiagramCropModal from './DiagramCropModal';
 import LaTeXRenderer from '../LaTeXRenderer';
+import { MisconceptionsEditor } from './MisconceptionsEditor';
 
 // ─── Confidence helpers ───────────────────────────────────────────────────────
 
@@ -319,6 +320,11 @@ const QuestionInlineEditor = ({ question, onChange, pageImages, extractionId }) 
           ))}
         </div>
       )}
+      {/* Teacher-provided diagnostic guidance */}
+      <MisconceptionsEditor
+        value={question.misconceptions || []}
+        onChange={(misconceptions) => handleField('misconceptions', misconceptions)}
+      />
     </div>
   );
 };
