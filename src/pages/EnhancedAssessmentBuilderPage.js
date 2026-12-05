@@ -75,6 +75,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
   const [runSave, saving] = useAsync();
   const [currentStep, setCurrentStep] = useState(1);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+  const [questionEntryMethod, setQuestionEntryMethod] = useState('manual');
   
   // Notification state
   const [notification, setNotification] = useState({ show: false, message: '', type: 'info' });
@@ -356,6 +357,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
         calculatorAllowed: false,
         markScheme: '',
         modelAnswer: '',
+        misconceptions: [],
         source: 'manual'
       };
       return { ...prev, questions: [...prev.questions, newQuestion] };
@@ -1072,7 +1074,11 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
               <button onClick={() => setCurrentStep(1)} className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">← Back</button>
               <button
                 onClick={() => {
-                  if (selectedClassIds.length === 0) { showNotification('Please assign this assessment to at least one class', 'error'); return; }
+                  if (selectedClassIds.length === 0) {
+                    showNotification('Please assign this assessment to at least one class', 'error');
+                    return;
+                  }
+                  setQuestionEntryMethod('manual');
                   setCurrentStep(3);
                 }}
                 className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -1140,19 +1146,28 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
             )}
 
             {(assessmentData.assessmentMode !== OCR_GCSE_MODE || ocrReviewState === 'editing') && (
-            <div className="space-y-4">
-              {assessmentData.questions.map((question, index) => (
-                <Suspense key={index} fallback={<div className="p-4 bg-white rounded-lg shadow text-center text-gray-500">Loading question...</div>}>
-                  <QuestionEditor
-                    key={index}
-                    question={question}
-                    questionIndex={index}
-                    onQuestionChange={updateQuestion}
-                    onRemove={removeQuestion}
-                    assessmentMode={assessmentData.assessmentMode}
-                    assessmentId={assessmentId}
-                  />
-                </Suspense>
+              <div className="space-y-4">
+                {assessmentData.questions.map((question, index) => (
+                  <Suspense key={index} fallback={<div className="p-4 bg-white rounded-lg shadow text-center text-gray-500">Loading question...</div>}>
+                    <QuestionEditor
+                      key={index}
+                      question={question}
+                      questionIndex={index}
+                      onQuestionChange={updateQuestion}
+                      onRemove={removeQuestion}
+                      assessmentMode={assessmentData.assessmentMode}
+                      assessmentId={assessmentId}
+                      assessmentContext={{
+                        subject: assessmentData.subject,
+                        stage: assessmentData.stage,
+                        examBoard: assessmentData.examBoard,
+                        tier: assessmentData.tier,
+                        topic: assessmentData.topic,
+                        subtopic: assessmentData.subtopic,
+                        difficulty: assessmentData.difficulty,
+                      }}
+                    />
+                  </Suspense>
               ))}
 
               <div className="flex gap-3">

@@ -6,6 +6,7 @@ import StructuredQuestionBuilder from './StructuredQuestionBuilder';
 import StimulusUploader from './StimulusUploader';
 import MixedMathEditor from '../MixedMathEditor';
 import DiagramRenderer from '../DiagramRenderer';
+import { MisconceptionsEditor } from './MisconceptionsEditor';
 
 const LONG_RESPONSE_MIN_MARKS = 6;
 const LONG_RESPONSE_MAX_MARKS = 15;
@@ -293,7 +294,8 @@ const QuestionEditor = ({
   onQuestionChange,
   onRemove,
   assessmentMode,
-  assessmentId
+  assessmentId,
+  assessmentContext,
 }) => {
   const updateQuestion = (field, value) => {
     onQuestionChange(questionIndex, { ...question, [field]: value });
@@ -506,6 +508,14 @@ const QuestionEditor = ({
                     </div>
                   </>
                 )}
+
+                {/* Teacher-provided diagnostic guidance — all question types */}
+                <MisconceptionsEditor
+                  value={question.misconceptions || []}
+                  onChange={(misconceptions) => updateQuestion('misconceptions', misconceptions)}
+                  question={question}
+                  assessmentContext={assessmentContext}
+                />
 
                 {/* Additional Options */}
                 <div className="flex flex-wrap items-center gap-4">
