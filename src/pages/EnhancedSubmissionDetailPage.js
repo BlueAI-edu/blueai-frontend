@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { FormativeNextStepsEditor } from '@/components/FormativeNextStepsEditor';
+import { ScoreReleasePanel } from '@/components/ScoreReleasePanel';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import LaTeXRenderer from '../components/LaTeXRenderer';
@@ -75,6 +77,10 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
   const [www, setWww] = useState('');
   const [ebi, setEbi] = useState('');
   const [overallFeedback, setOverallFeedback] = useState('');
+  // #407 formative report: next-step tasks and misconceptions, reviewed before release
+  const [nextStepTasks, setNextStepTasks] = useState([]);
+  const [misconceptions, setMisconceptions] = useState([]);
+  const isFormativeReport = data?.assessment?.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE';
   // Manual diagram/graph marking progress: keys the teacher has entered a mark
   // for this session (drives the red→green outlines and the jump panel)
   const [touchedManual, setTouchedManual] = useState(() => new Set());
@@ -93,11 +99,16 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
         setWww(toDisplayText(response.data.attempt.www));
         setEbi(toDisplayText(response.data.attempt.next_steps));
         setOverallFeedback(toDisplayText(response.data.attempt.overall_feedback));
+        setNextStepTasks(response.data.attempt.next_step_targets || []);
+        setMisconceptions(response.data.attempt.misconceptions_to_fix || []);
 
         // Initialize question scores if available
-        if (response.data.attempt.questionScores) {
-          setQuestionScores(response.data.attempt.questionScores);
-        }
+        const scores =
+          response.data.attempt.questionScores ||
+          response.data.attempt.question_scores ||
+          {};
+
+        setQuestionScores(scores);
       }
       
       setLoading(false);
@@ -136,23 +147,36 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
     async () => {
       const totalScore = calculateTotalScore();
 
-      await axios.post(`${API}/teacher/submissions/${attemptId}/mark-enhanced`, {
+      const payload = {
         questionScores,
         totalScore,
         www: toBulletArray(www),
         next_steps: toBulletArray(ebi),
-        overall_feedback: toBulletArray(overallFeedback)
-      });
+        overall_feedback: toBulletArray(overallFeedback),
+        ...(isFormativeReport
+          ? {
+              next_step_targets: nextStepTasks.map((t) => t.trim()).filter(Boolean),
+              misconceptions_to_fix: misconceptions.filter((m) => m.student_wrote?.trim() && m.correction?.trim()),
+            } : {}),
+      };
 
-      showSuccess('Feedback saved successfully!');
-      loadData();
-    },
-    (error) => handleApiError(error, 'Failed to save feedback')
+      await axios.post(`${API}/teacher/submissions/${attemptId}/mark-enhanced`, payload);
+
+      showSuccess(data.submission_type === 'ocr' ? 'OCR feedback saved successfully!' : 'Feedback saved successfully!');
+
+      await loadData();
+    }, (error) => handleApiError(error, 'Failed to save feedback')
   );
 
+  
   const handleDownloadPDF = () => runDownload(
     async () => {
-      const response = await axios.get(`${API}/teacher/submissions/${attemptId}/download-pdf`, {
+      const downloadUrl =
+        data?.submission_type === 'ocr'
+          ? `${API}/ocr/submissions/${attemptId}/download-pdf`
+          : `${API}/teacher/submissions/${attemptId}/download-pdf`;
+
+      const response = await axios.get(downloadUrl, {
         responseType: 'blob'
       });
       const blob = new Blob([response.data], { type: 'application/pdf' });
@@ -166,8 +190,7 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    },
-    (error) => handleApiError(error, 'PDF generation failed. Please retry.')
+    }, (error) => handleApiError(error, 'PDF generation failed. Please retry.')
   );
 
   const handleRegeneratePDF = () => runRegenerate(
@@ -339,6 +362,11 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
                 {isFormative && (
                   <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
                     Formative Feedback
+                  </span>
+                )}
+                {data.submission_type === 'ocr' && (
+                  <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
+                    OCR Submission
                   </span>
                 )}
               </div>
@@ -771,7 +799,7 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
           {/* Overall */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-blue-700 mb-2">
-              💬 Overall Feedback
+              💬 Overall Feedback{isFormativeReport ? ' (teacher view only, not on the student report)' : ''}
             </label>
             <textarea
               value={overallFeedback}
@@ -781,7 +809,20 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
               placeholder="General comments or summary"
             />
           </div>
+
+          {isFormativeReport && attempt.status === 'marked' && (
+            <div className="mt-6 pt-6 border-t">
+              <FormativeNextStepsEditor
+                tasks={nextStepTasks}
+                onTasksChange={setNextStepTasks}
+                misconceptions={misconceptions}
+                onMisconceptionsChange={setMisconceptions}
+              />
+            </div>
+          )}
         </div>
+
+        <ScoreReleasePanel assessmentId={assessment.id} attempt={attempt} onChanged={loadData} />
 
         {/* Actions */}
         <div className="flex flex-wrap justify-end gap-3">
