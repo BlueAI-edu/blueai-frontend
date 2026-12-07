@@ -64,6 +64,15 @@ export const teacherApi = {
   convertBankQuestions: (questionIds) => client.post('/teacher/questions/to-enhanced', { question_ids: questionIds }),
   suggestMisconceptions: (data) => client.post('/teacher/assessments/enhanced/suggest-misconceptions', data),
 
+  // Misconception library (P2)
+  listMisconceptionLibrary: (params) => client.get('/misconceptions/library', { params }),
+  createMisconceptionDefinition: (data) => client.post('/misconceptions/library', data),
+  getMisconceptionDefinition: (id) => client.get(`/misconceptions/library/${id}`),
+  updateMisconceptionDefinition: (id, data) => client.put(`/misconceptions/library/${id}`, data),
+  retireMisconceptionDefinition: (id) => client.post(`/misconceptions/library/${id}/retire`),
+  saveMisconceptionToLibrary: (data) => client.post('/misconceptions/library/save-from-question', data),
+  addMisconceptionFromLibrary: (id, data) => client.post(`/misconceptions/library/${id}/add-to-question`, data),
+
   // Templates
   getTemplates: () => client.get('/teacher/templates'),
   createTemplate: (data) => client.post('/teacher/templates', data),
