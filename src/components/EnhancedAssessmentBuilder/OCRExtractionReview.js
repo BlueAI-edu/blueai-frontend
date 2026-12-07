@@ -135,7 +135,12 @@ const MarkSchemeImagePanel = ({ msPageNum, msPageThumbnails }) => {
 
 const inputCls = "w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500";
 
-const QuestionInlineEditor = ({ question, onChange, pageImages, extractionId }) => {
+const QuestionInlineEditor = ({ 
+  question,
+  onChange,
+  pageImages,
+  extractionId,
+}) => {
   const handleField = (field, value) => onChange({ ...question, [field]: value });
   const isStructured = question.questionType === 'STRUCTURED_WITH_PARTS';
   const [cropPartIdx, setCropPartIdx] = useState(null);
@@ -147,6 +152,19 @@ const QuestionInlineEditor = ({ question, onChange, pageImages, extractionId }) 
     const newParts = [...(question.parts || [])];
     newParts[partIdx] = { ...newParts[partIdx], [field]: value };
     onChange({ ...question, parts: newParts });
+  };
+
+  const handleTypeChange = (newType) => {
+    const result = convertQuestionType(question, newType);
+
+    if (result.error) {
+      window.alert(result.error);
+      return;
+    }
+
+    if (result.notice && !window.confirm(result.notice)) return;
+
+    onChange(result.question);
   };
 
   const setPartDiagram = (stimulus) => {
@@ -203,7 +221,7 @@ const QuestionInlineEditor = ({ question, onChange, pageImages, extractionId }) 
               <label className="block text-xs font-medium text-gray-600 mb-1">Question type</label>
               <select
                 value={question.questionType || 'SHORT_ANSWER'}
-                onChange={(e) => handleField('questionType', e.target.value)}
+                onChange={(e) => handleTypeChange(e.target.value)}
                 className={inputCls}
               >
                 <option value="SHORT_ANSWER">Short Answer</option>
@@ -315,9 +333,43 @@ const QuestionInlineEditor = ({ question, onChange, pageImages, extractionId }) 
                   className={`${inputCls} font-mono`}
                 />
               </div>
+              <MisconceptionsEditor
+                value={part.misconceptions || []}
+                onChange={(m) => handlePartField(partIdx, 'misconceptions', m)}
+                suggestContext={{
+                  questionBody: part.partPrompt,
+                  questionContext: question.questionBody,
+                  markScheme: part.markScheme,
+                  maxMarks: part.maxMarks,
+                  answerType: part.answerType,
+                  partLabel: part.partLabel,
+                }}
+                assessmentContext={assessmentContext}
+                usedRefs={usedRefs}
+                scopeLabel={`Part (${part.partLabel}) of question ${question.questionNumber}`}
+                copyTargets={(question.parts || [])
+                  .filter((_, j) => j !== partIdx)
+                  .map((p) => p.partLabel)}
+                onCopyToParts={(assocIndex, labels) =>
+                  copyToParts(partIdx, assocIndex, labels)
+                }
+                canShareWithSchool={canShareWithSchool}
+              />
             </div>
           ))}
         </div>
+      )}
+      {/* Teacher-provided diagnostic guidance */}
+      {!isStructured && (
+        <MisconceptionsEditor
+          value={question.misconceptions || []}
+          onChange={(m) => handleField('misconceptions', m)}
+          suggestContext={{ ...question, stimulusBlock: undefined }}
+          assessmentContext={assessmentContext}
+          usedRefs={usedRefs}
+          scopeLabel={`Question ${question.questionNumber}`}
+          canShareWithSchool={canShareWithSchool}
+        />
       )}
     </div>
   );
@@ -619,8 +671,8 @@ const QuestionCard = ({
               msPageNum={question.msPageNum}
               msPageThumbnails={msPageThumbnails}
             />
-            <QuestionInlineEditor 
-              question={question} 
+            <QuestionInlineEditor
+              question={question}
               onChange={handleInlineChange}
               pageImages={pageImages}
               extractionId={extractionId}
