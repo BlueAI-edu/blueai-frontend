@@ -1188,16 +1188,6 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                   pipeline={pipeline}
                   onConfirm={handleOcrReviewConfirm}
                   onBack={handleOcrReviewBack}
-                  assessmentContext={{
-                    subject: assessmentData.subject,
-                    stage: assessmentData.stage,
-                    examBoard: assessmentData.examBoard,
-                    tier: assessmentData.tier,
-                    topic: assessmentData.topic,
-                    subtopic: assessmentData.subtopic,
-                    difficulty: assessmentData.difficulty,
-                  }}
-                  canShareWithSchool={Boolean(user?.organisation_id)}
                 />
               </Suspense>
             )}

@@ -1,4 +1,3 @@
-import { useState, useCallback, useMemo } from 'react';
 import { useState, useCallback, useRef } from 'react';
 import { teacherApi } from '@/services/api';
 import ValidationPanel from './ValidationPanel';
@@ -6,7 +5,6 @@ import { mergeReprocessedQuestions, mergeMarkSchemeUpdates, withBaseline } from 
 import DiagramRenderer from '../DiagramRenderer';
 import DiagramCropModal from './DiagramCropModal';
 import LaTeXRenderer from '../LaTeXRenderer';
-import { MisconceptionsEditor } from './MisconceptionsEditor';
 
 // ─── Confidence helpers ───────────────────────────────────────────────────────
 
@@ -142,9 +140,6 @@ const QuestionInlineEditor = ({
   onChange,
   pageImages,
   extractionId,
-  usedRefs = [],
-  assessmentContext = {},
-  canShareWithSchool = false,
 }) => {
   const handleField = (field, value) => onChange({ ...question, [field]: value });
   const isStructured = question.questionType === 'STRUCTURED_WITH_PARTS';
@@ -160,7 +155,7 @@ const QuestionInlineEditor = ({
   };
 
   const handleTypeChange = (newType) => {
-    const result = convertQuestionType(question, newType, usedRefs);
+    const result = convertQuestionType(question, newType);
 
     if (result.error) {
       window.alert(result.error);
@@ -172,34 +167,6 @@ const QuestionInlineEditor = ({
     onChange(result.question);
   };
 
-  const copyToParts = (fromIdx, assocIdx, labels) => {
-    const parts = question.parts || [];
-    const source = associationsOf(parts[fromIdx]?.misconceptions)[assocIdx];
-
-    if (!source) return labels;
-
-    const taken = [...usedRefs];
-    const skipped = [];
-
-    const next = parts.map((p) => {
-      if (!labels.includes(p.partLabel)) return p;
-
-      if (associationsOf(p.misconceptions).length >= MAX_ASSOCIATIONS) {
-        skipped.push(p.partLabel);
-        return p;
-      }
-
-      return {
-        ...p,
-        misconceptions: [
-          ...(p.misconceptions || []),
-          ...copyAssociations([source], taken),
-        ],
-      };
-    });
-
-    onChange({ ...question, parts: next });
-    return skipped;
   const setPartDiagram = (stimulus) => {
     const newParts = [...(question.parts || [])];
     newParts[cropPartIdx] = { ...newParts[cropPartIdx], partStimulus: stimulus, diagramMissing: false };
@@ -416,9 +383,6 @@ const QuestionCard = ({
   pageImages, msPageThumbnails,
   isReviewed, onMarkReviewed,
   extractionId,
-  usedRefs = [],
-  assessmentContext = {},
-  canShareWithSchool = false,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [cropModalOpen, setCropModalOpen] = useState(false);
@@ -712,9 +676,6 @@ const QuestionCard = ({
               onChange={handleInlineChange}
               pageImages={pageImages}
               extractionId={extractionId}
-              usedRefs={usedRefs}
-              assessmentContext={assessmentContext}
-              canShareWithSchool={canShareWithSchool}
             />
           </div>
         )}
@@ -799,15 +760,9 @@ const OCRExtractionReview = ({
   pipeline,
   onConfirm,
   onBack,
-  assessmentContext = {},
-  canShareWithSchool = false,
 }) => {
   const [questions, setQuestions] = useState(() =>
     (initialQuestions || []).map((q, i) => withBaseline({ ...q, questionNumber: i + 1 }))
-  );
-  const usedRefs = useMemo(
-    () => collectLocalRefs(questions),
-    [questions]
   );
   const questionsRef = useRef(questions);
   questionsRef.current = questions;
@@ -1059,9 +1014,6 @@ const OCRExtractionReview = ({
                 isReviewed={reviewedSet.has(realIdx)}
                 onMarkReviewed={markReviewed}
                 extractionId={extractionId}
-                usedRefs={usedRefs}
-                assessmentContext={assessmentContext}
-                canShareWithSchool={canShareWithSchool}
               />
             );
           })}
