@@ -511,13 +511,24 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
                           <div className="mb-3 p-3 bg-blue-50 rounded">
                             <p className="text-xs text-gray-600 mb-1 font-medium">Student's Answer:</p>
                             <div className="prose max-w-none">
-                              <StudentAnswerDisplay answer={partAnswer} stimulus={part.partStimulus} />
+                              <StudentAnswerDisplay answer={partAnswer} stimulus={part.partStimulus} part={part} />
                             </div>
                           </div>
 
                           {/* Mark Scheme for part — includes the enriched fields
                               captured during mark-scheme PDF extraction */}
-                          {(part.markScheme || hasMarkSchemeExtras(part)) ? (
+                          {Array.isArray(part.responses) ? (
+                            // QB-05: a question-bank part. Its approved scheme lives on the pinned bank
+                            // version (bankRef), not in this copy; marks come only from that scheme
+                            // (QB-06), never from a teacher's own judgement.
+                            <div className="mb-3 p-3 bg-amber-50 border border-amber-300 rounded" role="note"
+                                 data-testid={`bank-scheme-note-${part.partLabel}`}>
+                              <p className="text-xs text-amber-900">
+                                This question comes from the question bank and is marked from its approved mark scheme.
+                                That scheme can't be shown or used for marking here until bank marking (QB-06) is built.
+                              </p>
+                            </div>
+                          ) : (part.markScheme || hasMarkSchemeExtras(part)) ? (
                             <div className="mb-3 p-3 bg-green-50 rounded space-y-2">
                               {part.markScheme && (
                                 <div>

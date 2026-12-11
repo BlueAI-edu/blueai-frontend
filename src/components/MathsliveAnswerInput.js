@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import 'mathlive';
+import { setActiveInput, spliceAtSelection } from '@/lib/active-input';
 
 /**
  * MathsliveAnswerInput with Text/Maths Toggle
@@ -16,6 +17,10 @@ import 'mathlive';
  *   placeholder  : string
  *   className    : string
  *   inputRef     : ref forwarded from parent so keyboard panel can call insertSymbol
+ *   ariaLabel    : accessible name for the field (e.g. "Part (c) answer")
+ *
+ * On focus the field registers itself as the keyboard panel's target (lib/active-input.js):
+ * maths mode takes LaTeX, text mode takes the plain character (e.g. "Ω").
  */
 const MathsliveAnswerInput = ({
   value = '',
@@ -24,11 +29,42 @@ const MathsliveAnswerInput = ({
   placeholder = 'Type your answer here…',
   className = '',
   inputRef: externalRef,
+  ariaLabel,
 }) => {
   const internalRef = useRef(null);
   const mf = externalRef ?? internalRef;
   const [inputMode, setInputMode] = useState('text'); // DEFAULT: text mode
   const textareaRef = useRef(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const registerText = useCallback(() => {
+    setActiveInput({
+      insertText: (text) => {
+        const el = textareaRef.current;
+        const { value: next, caret } = spliceAtSelection(el, valueRef.current || '', text);
+        onChangeRef.current?.(next);
+        setTimeout(() => {
+          el?.focus();
+          el?.setSelectionRange(caret, caret);
+        }, 0);
+      },
+    });
+  }, []);
+
+  const registerMath = useCallback(() => {
+    setActiveInput({
+      insertLatex: (latex) => {
+        const el = mf.current;
+        if (!el) return;
+        el.focus();
+        el.executeCommand(['insert', latex]);
+        onChangeRef.current?.(el.getValue('latex'));
+      },
+    });
+  }, [mf]);
 
   // ------------------------------------------------------------------
   // Sync controlled value into the appropriate input (text or math)
@@ -159,6 +195,8 @@ const MathsliveAnswerInput = ({
       {/* Mode Toggle: Text / Maths */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1 w-fit">
         <button
+          type="button"
+          aria-pressed={inputMode === 'text'}
           onClick={() => setInputMode('text')}
           className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
             inputMode === 'text'
@@ -170,6 +208,8 @@ const MathsliveAnswerInput = ({
           Text
         </button>
         <button
+          type="button"
+          aria-pressed={inputMode === 'maths'}
           onClick={() => setInputMode('maths')}
           className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
             inputMode === 'maths'
@@ -190,6 +230,8 @@ const MathsliveAnswerInput = ({
             value={value}
             onChange={handleTextChange}
             onKeyDown={handleTextKeyDown}
+            onFocus={registerText}
+            aria-label={ariaLabel}
             placeholder={placeholder}
             rows={6}
             className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg resize-none focus:outline-none focus:border-blue-500 font-sans"
@@ -212,6 +254,8 @@ const MathsliveAnswerInput = ({
             ref={mf}
             placeholder={placeholder}
             onInput={handleMathInput}
+            onFocus={registerMath}
+            aria-label={ariaLabel}
             style={{
               width: '100%',
               fontSize: '1rem',

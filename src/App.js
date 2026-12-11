@@ -45,6 +45,13 @@ const MultiUploadDashboardPage = lazy(() => import('./components/MultiUploadDash
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const PhotoBatchUploadPage = lazy(() => import("@/pages/PhotoBatchUploadPage"));
 const PhotoBatchReviewPage = lazy(() => import("@/pages/PhotoBatchReviewPage"));
+// Question bank (QB-03)
+const TeacherBankPage = lazy(() => import('./pages/TeacherBankPage').then(m => ({ default: m.TeacherBankPage })));
+const TeacherBankPreviewPage = lazy(() => import('./pages/TeacherBankPreviewPage').then(m => ({ default: m.TeacherBankPreviewPage })));
+const BankReviewQueuePage = lazy(() => import('./pages/BankReviewQueuePage').then(m => ({ default: m.BankReviewQueuePage })));
+const BankReviewDetailPage = lazy(() => import('./pages/BankReviewDetailPage').then(m => ({ default: m.BankReviewDetailPage })));
+// Question bank originality and publication (QB-04)
+const BankOriginalityPage = lazy(() => import('./pages/BankOriginalityPage').then(m => ({ default: m.BankOriginalityPage })));
 
 const ProtectedRoute = lazy(() => import('./components/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
 
@@ -102,6 +109,13 @@ function App() {
         <Route path="/teacher/help" element={<LazyProtectedRoute>{(user) => <HelpPage user={user} />}</LazyProtectedRoute>} />
         <Route path="/teacher/photo-batch/upload" element={<LazyProtectedRoute>{() => <PhotoBatchUploadPage />}</LazyProtectedRoute>} />
         <Route path="/teacher/photo-batch/:batchId/review" element={<PhotoBatchReviewPage />} />
+
+        {/* Question bank (QB-03). The server enforces visibility and reviewer grants; these guards only route. */}
+        <Route path="/teacher/bank" element={<LazyProtectedRoute>{(user) => <TeacherBankPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/teacher/bank/:versionId" element={<LazyProtectedRoute>{(user) => <TeacherBankPreviewPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/bank/review" element={<LazyProtectedRoute roles={['teacher', 'school_admin', 'admin']}>{(user) => <BankReviewQueuePage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/bank/review/:versionId" element={<LazyProtectedRoute roles={['teacher', 'school_admin', 'admin']}>{(user) => <BankReviewDetailPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/admin/bank/originality/:versionId" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <BankOriginalityPage user={user} />}</LazyProtectedRoute>} />
 
         <Route path="/admin/dashboard" element={<LazyProtectedRoute adminOnly={true}>{(user) => <AdminDashboard user={user} />}</LazyProtectedRoute>} />
         <Route path="/school-admin" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <SchoolAdminPage user={user} />}</LazyProtectedRoute>} />

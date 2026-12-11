@@ -7,6 +7,9 @@ import { Navbar } from './Navbar';
 import { LoadingSpinner } from '@/components/common';
 import { EntraConnectorPanel } from './EntraConnectorPanel';
 import { ExtractionCorrectionsPanel } from './ExtractionCorrectionsPanel';
+import { QuestionBankImportPanel } from './QuestionBankImportPanel';
+import { BankAdminControls } from './bank/BankAdminControls';
+import { BankOriginalityPanel } from './bank/BankOriginalityPanel';
 
 const ACCOUNT_TYPES = ['free_tester', 'beta_tester', 'paid', 'extended', 'pilot', 'internal'];
 const ACCOUNT_TYPE_LABELS = {
@@ -553,6 +556,7 @@ export const AdminDashboard = ({ user }) => {
     { id: 'usage', label: 'Usage & Quotas' },
     { id: 'activity', label: 'Activity Log' },
     { id: 'organisations', label: 'Organisations' },
+    { id: 'bank', label: 'Question bank' },
   ];
 
   return (
@@ -1155,6 +1159,13 @@ export const AdminDashboard = ({ user }) => {
         )}
         {/* Organisations tab (#269 Phase A) */}
         {activeTab === 'organisations' && <OrganisationsTab />}
+        {activeTab === 'bank' && (
+          <>
+            <QuestionBankImportPanel allowShared />
+            <BankAdminControls />
+            <BankOriginalityPanel />
+          </>
+        )}
       </div>
 
       {editingEntry && (
