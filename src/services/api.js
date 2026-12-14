@@ -305,6 +305,9 @@ export const bankAdminApi = {
 export const bankApi = {
   listQuestions: (params) => client.get('/bank/questions', { params }),
   getPreview: (versionId) => client.get(`/bank/versions/${versionId}/preview`),
+  // QB-08: "Why this question", and the copies the assessment builder holds (the server rebuilds them on save).
+  getWhy: (versionId) => client.get(`/bank/versions/${versionId}/why`),
+  getAssessmentCopies: (versionIds) => client.post('/bank/assessment-copies', { version_ids: versionIds }),
   // QB-05: the version exactly as the student attempt page receives it, plus blocked-field notes.
   getStudentView: (versionId) => client.get(`/bank/versions/${versionId}/student-view`),
   // Figures are fetched as blobs through the authenticated client and shown

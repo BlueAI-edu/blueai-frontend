@@ -7,11 +7,13 @@ import { LoadingSpinner } from '@/components/common';
 import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
 import { cleanQuestionsForSave, validateAssociations, collectLocalRefs, assignMissingRefs } from '@/lib/misconceptions';
+import { BankQuestionCard } from '@/components/bank/BankQuestionCard';
 
 const AssessmentModeSelector = lazy(() => import('../components/EnhancedAssessmentBuilder/AssessmentModeSelector'));
 const QuestionEditor = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionEditor'));
 const AIBulkGenerator = lazy(() => import('../components/EnhancedAssessmentBuilder/AIBulkGenerator'));
 const QuestionBankPicker = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionBankPicker'));
+const BankQuestionPanel = lazy(() => import('../components/bank/BankQuestionPanel'));
 const OCRExtractionReview = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRExtractionReview'));
 const OCRUploadStep = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRUploadStep'));
 
@@ -115,6 +117,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
   const [showAIBulk, setShowAIBulk] = useState(false);
   const [showBankPicker, setShowBankPicker] = useState(false);
+  // QB-08: the curated BlueAI bank (not the teacher's saved questions above).
+  const [showBlueaiBank, setShowBlueaiBank] = useState(false);
+  const [markTarget, setMarkTarget] = useState('');
   const [extracting, setExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState(0);
   const [extractStuck, setExtractStuck] = useState(false);
@@ -387,6 +392,23 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
       const renumbered = newQuestions.map((q, i) => ({ ...q, questionNumber: i + 1 }));
       return { ...prev, questions: renumbered };
     });
+  }, []);
+
+  const moveQuestion = useCallback((index, step) => {
+    setAssessmentData(prev => {
+      const to = index + step;
+      if (to < 0 || to >= prev.questions.length) return prev;
+      const moved = [...prev.questions];
+      [moved[index], moved[to]] = [moved[to], moved[index]];
+      return { ...prev, questions: moved.map((q, i) => ({ ...q, questionNumber: i + 1 })) };
+    });
+  }, []);
+
+  const addFromBlueaiBank = useCallback((questions) => {
+    setAssessmentData(prev => ({
+      ...prev,
+      questions: [...prev.questions, ...questions.map((q, i) => ({ ...q, questionNumber: prev.questions.length + i + 1 }))],
+    }));
   }, []);
 
   const handleAIBulkGenerate = useCallback((questions) => {
@@ -1194,7 +1216,16 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
             {(assessmentData.assessmentMode !== OCR_GCSE_MODE || ocrReviewState === 'editing') && (
               <div className="space-y-4">
-                {assessmentData.questions.map((question, index) => (
+                {assessmentData.questions.map((question, index) => (question.bankRef ? (
+                  <BankQuestionCard
+                    key={question.bankRef.versionId}
+                    question={question}
+                    index={index}
+                    count={assessmentData.questions.length}
+                    onMove={moveQuestion}
+                    onRemove={removeQuestion}
+                  />
+                ) : (
                   <Suspense key={index} fallback={<div className="p-4 bg-white rounded-lg shadow text-center text-gray-500">Loading question...</div>}>
                     <QuestionEditor
                       key={index}
@@ -1217,7 +1248,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                       canShareWithSchool={Boolean(user?.organisation_id)}
                     />
                   </Suspense>
-              ))}
+                )))}
 
               <div className="flex gap-3">
                 <button
@@ -1243,7 +1274,17 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                     onClick={() => setShowBankPicker(true)}
                     className="flex-1 py-4 border-2 border-dashed border-emerald-300 rounded-lg hover:border-emerald-400 hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
                   >
-                    📚 Add from Question Bank
+                    📚 My saved questions
+                  </button>
+                )}
+                {/* Formative accepts long-response questions only; bank questions are structured. */}
+                {(assessmentData.assessmentMode === 'EXAM_STRUCTURED_GCSE_STYLE' ||
+                  assessmentData.assessmentMode === 'SUMMATIVE_MULTI_QUESTION') && (
+                  <button
+                    onClick={() => setShowBlueaiBank(true)}
+                    className="flex-1 py-4 border-2 border-dashed border-blue-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 text-blue-700 font-medium transition-colors"
+                  >
+                    BlueAI bank
                   </button>
                 )}
               </div>
@@ -1255,7 +1296,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                 <div className="bg-white rounded-lg shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
                   <div className="p-6">
                     <div className="flex justify-between items-center mb-4">
-                      <h3 className="text-xl font-bold">Add from Question Bank</h3>
+                      <h3 className="text-xl font-bold">My saved questions</h3>
                       <button
                         onClick={() => setShowBankPicker(false)}
                         className="text-gray-400 hover:text-gray-600"
@@ -1272,6 +1313,20 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                   </div>
                 </div>
               </div>
+            )}
+
+            {showBlueaiBank && (
+              <Suspense fallback={null}>
+                <BankQuestionPanel
+                  open
+                  onClose={() => setShowBlueaiBank(false)}
+                  onAdd={addFromBlueaiBank}
+                  addedVersionIds={assessmentData.questions.map(q => q.bankRef?.versionId).filter(Boolean)}
+                  totalMarks={totalMarks}
+                  target={markTarget}
+                  onTargetChange={setMarkTarget}
+                />
+              </Suspense>
             )}
 
             {showAIBulk && (
