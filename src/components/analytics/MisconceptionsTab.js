@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { teacherApi } from '@/services/api';
+import DiagnosisRunPanel from './DiagnosisRunPanel';
 // ------------------------------------------------------------------ //
 // Tab: Misconceptions (#279)
 // ------------------------------------------------------------------ //
@@ -110,7 +111,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
       }  else if (action === 'dismiss') {
         await teacherApi.dismissMisconception(instanceId);
       } else if (action === 'correct') {
-        await axios.put(`${API}/misconceptions/${instanceId}`, payload);
+        await teacherApi.correctMisconception(instanceId, payload);
         setEditingId(null);
      }
 
@@ -349,7 +350,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
 
   return (
     <div className="space-y-5">
-
+      <DiagnosisRunPanel assessmentId={assessmentId} />
       {/* Page heading and analysis control */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
