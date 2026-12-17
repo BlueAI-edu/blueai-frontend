@@ -42,6 +42,14 @@ const webpackConfig = {
       },
     },
   },
+  // Tests use the same "@/..." imports as the app (craco doesn't pass webpack aliases to Jest).
+  jest: {
+    configure: {
+      moduleNameMapper: {
+        "^@/(.*)$": "<rootDir>/src/$1",
+      },
+    },
+  },
   webpack: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
