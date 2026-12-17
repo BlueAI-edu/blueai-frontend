@@ -393,7 +393,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
     });
   }, []);
 
-  const handleAIBulkGenerate = useCallback((questions) => {
+  // Every source (AI, bank, file upload) adds questions the same way: appended
+  // after the existing ones and numbered on from them, so one assessment can mix sources.
+  const appendQuestions = useCallback((questions) => {
     setAssessmentData(prev => {
       const numbered = questions.map((q, i) => ({
         ...q,
@@ -401,31 +403,23 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
       }));
       return { ...prev, questions: [...prev.questions, ...numbered] };
     });
-    setShowAIBulk(false);
   }, []);
+
+  const handleAIBulkGenerate = useCallback((questions) => {
+    appendQuestions(questions);
+    setShowAIBulk(false);
+  }, [appendQuestions]);
 
   const handleImportFromFile = useCallback((questions) => {
-    setAssessmentData(prev => {
-      const numbered = questions.map((q, i) => ({
-        ...q,
-        questionNumber: prev.questions.length + i + 1
-      }));
-      return { ...prev, questions: [...prev.questions, ...numbered] };
-    });
+    appendQuestions(questions);
     setShowImport(false);
     showNotification(`${questions.length} question${questions.length !== 1 ? 's' : ''} added from your file`, 'success');
-  }, []);
+  }, [appendQuestions]);
 
   const handleAddFromBank = useCallback((questions) => {
-    setAssessmentData(prev => {
-      const numbered = questions.map((q, i) => ({
-        ...q,
-        questionNumber: prev.questions.length + i + 1
-      }));
-      return { ...prev, questions: [...prev.questions, ...numbered] };
-    });
+    appendQuestions(questions);
     setShowBankPicker(false);
-  }, []);
+  }, [appendQuestions]);
 
   // Pre-populate questions selected from the Question Bank page, once the
   // teacher reaches the question-review step (currentStep 3) with a fresh
