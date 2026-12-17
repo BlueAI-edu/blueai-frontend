@@ -6,6 +6,7 @@ import { useAsync } from '@/hooks/use-async';
 import { LoadingSpinner } from '@/components/common';
 import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
+import { cleanQuestionsForSave, validateAssociations, collectLocalRefs, assignMissingRefs } from '@/lib/misconceptions';
 
 const AssessmentModeSelector = lazy(() => import('../components/EnhancedAssessmentBuilder/AssessmentModeSelector'));
 const QuestionEditor = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionEditor'));
@@ -390,9 +391,12 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
   const handleAIBulkGenerate = useCallback((questions) => {
     setAssessmentData(prev => {
-      const numbered = questions.map((q, i) => ({
+      const numbered = assignMissingRefs(
+        questions,
+        collectLocalRefs(prev.questions)
+      ).map((q, i) => ({
         ...q,
-        questionNumber: prev.questions.length + i + 1
+        questionNumber: prev.questions.length + i + 1,
       }));
       return { ...prev, questions: [...prev.questions, ...numbered] };
     });
@@ -401,9 +405,12 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
   const handleAddFromBank = useCallback((questions) => {
     setAssessmentData(prev => {
-      const numbered = questions.map((q, i) => ({
+      const numbered = assignMissingRefs(
+        questions,
+        collectLocalRefs(prev.questions)
+      ).map((q, i) => ({
         ...q,
-        questionNumber: prev.questions.length + i + 1
+        questionNumber: prev.questions.length + i + 1,
       }));
       return { ...prev, questions: [...prev.questions, ...numbered] };
     });
@@ -463,6 +470,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
       return false;
     }
 
+    const assocProblems = validateAssociations(assessmentData.questions);
+    if (assocProblems.length) { showNotification(assocProblems[0], 'error'); return false; }
+
     if (assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE') {
       if (assessmentData.questions.length < 1 || assessmentData.questions.length > 10) {
         showNotification('Formative mode requires 1-10 questions', 'error');
@@ -497,6 +507,8 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
   if (!validateAssessment()) return;
 
   const isOcrMode = assessmentData.assessmentMode === OCR_GCSE_MODE;
+  const base = { ...assessmentData, questions: cleanQuestionsForSave(assessmentData.questions) };
+  const payload = isOcrMode ? { ...base, ocrConfirmed: true } : base;
 
   runSave(
     async () => {
@@ -520,10 +532,12 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
         // Step 2: Update questions separately
         await teacherApi.updateAssessmentQuestions(assessmentId, {
-          questions: assessmentData.questions,
+          questions: cleanQuestionsForSave(assessmentData.questions),
           calculatorAllowed: assessmentData.calculatorAllowed,
           mathKeyboardEnabled: assessmentData.mathKeyboardEnabled,
         });
+        const fresh = await teacherApi.getEnhancedAssessment(assessmentId);
+        setAssessmentData((prev) => ({ ...prev, questions: fresh.data.assessment.questions }));
 
         // Step 3: Update class assignments (NEW)
         if (selectedClassIds.length > 0) {
@@ -564,16 +578,17 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
         let finalAssessmentId = assessmentId;
 
         if (!isEdit) {
-          // extractionId links the saved paper to its extraction so corrections are logged (#350)
-        const payload = isOcrMode
-          ? { ...assessmentData, ocrConfirmed: true, extractionId: extractionId || undefined }
-          : assessmentData;
+          const base = {
+            ...assessmentData,
+            questions: cleanQuestionsForSave(assessmentData.questions),
+          };
+          const payload = isOcrMode ? { ...base, ocrConfirmed: true, extractionId: extractionId || undefined } : base;
           const response = await teacherApi.createEnhancedAssessment(payload);
           finalAssessmentId = response.data.assessment.id;
           await createAssignments(finalAssessmentId);
         } else {
           await teacherApi.updateAssessmentQuestions(assessmentId, {
-            questions: assessmentData.questions,
+            questions: cleanQuestionsForSave(assessmentData.questions),
             calculatorAllowed: assessmentData.calculatorAllowed,
             mathKeyboardEnabled: assessmentData.mathKeyboardEnabled,
           });
@@ -600,6 +615,8 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
     }
     return sum + (q.maxMarks || 0);
   }, 0), [assessmentData.questions]);
+
+    const usedRefsKey = useMemo(() => collectLocalRefs(assessmentData.questions).join('|'), [assessmentData.questions]);
 
   if (loading) {
     return (
@@ -1196,6 +1213,8 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                         subtopic: assessmentData.subtopic,
                         difficulty: assessmentData.difficulty,
                       }}
+                      usedRefsKey={usedRefsKey}
+                      canShareWithSchool={Boolean(user?.organisation_id)}
                     />
                   </Suspense>
               ))}

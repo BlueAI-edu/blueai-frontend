@@ -7,6 +7,7 @@ import StimulusUploader from './StimulusUploader';
 import MixedMathEditor from '../MixedMathEditor';
 import DiagramRenderer from '../DiagramRenderer';
 import { MisconceptionsEditor } from './MisconceptionsEditor';
+import { associationsOf, pushAssociationsToParts } from '@/lib/misconceptions';
 
 const LONG_RESPONSE_MIN_MARKS = 6;
 const LONG_RESPONSE_MAX_MARKS = 15;
@@ -296,7 +297,16 @@ const QuestionEditor = ({
   assessmentMode,
   assessmentId,
   assessmentContext,
+  usedRefsKey = '',
+  canShareWithSchool = false,
 }) => {
+  const usedRefs = React.useMemo(() => (usedRefsKey ? usedRefsKey.split('|') : []), [usedRefsKey]);
+  const moveAssociationsToParts = () => {
+    const r = pushAssociationsToParts(question, usedRefs);
+    if (r.error) { window.alert(r.error); return; }
+    onQuestionChange(questionIndex, { ...question, parts: r.parts, misconceptions: [] });
+  };
+  
   const updateQuestion = (field, value) => {
     onQuestionChange(questionIndex, { ...question, [field]: value });
   };
@@ -445,6 +455,9 @@ const QuestionEditor = ({
                       onQuestionChange(questionIndex, { ...question, parts, maxMarks: totalMarks });
                     }}
                     questionNumber={question.questionNumber}
+                    questionBody={question.questionBody}
+                    assessmentContext={assessmentContext}
+                    usedRefs={usedRefs}
                   />
                 )}
 
@@ -510,12 +523,29 @@ const QuestionEditor = ({
                 )}
 
                 {/* Teacher-provided diagnostic guidance — all question types */}
-                <MisconceptionsEditor
-                  value={question.misconceptions || []}
-                  onChange={(misconceptions) => updateQuestion('misconceptions', misconceptions)}
-                  question={question}
-                  assessmentContext={assessmentContext}
-                />
+                {question.questionType !== 'STRUCTURED_WITH_PARTS' ? (
+                  <MisconceptionsEditor
+                    value={question.misconceptions || []}
+                    onChange={(m) => updateQuestion('misconceptions', m)}
+                    suggestContext={{ ...question, stimulusBlock: undefined }}
+                    assessmentContext={assessmentContext}
+                    usedRefs={usedRefs}
+                    scopeLabel={`Question ${question.questionNumber}`}
+                    canShareWithSchool={canShareWithSchool}
+                  />
+                ) : associationsOf(question.misconceptions).length > 0 && (
+                  <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    This structured question has {associationsOf(question.misconceptions).length} question-level misconception(s).
+                    Structured questions keep them on their parts.
+                    <button
+                      type="button"
+                      onClick={moveAssociationsToParts}
+                      className="ml-2 underline"
+                    >
+                      Move them onto the parts
+                    </button>
+                  </div>
+                )}
 
                 {/* Additional Options */}
                 <div className="flex flex-wrap items-center gap-4">
