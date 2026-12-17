@@ -64,6 +64,7 @@ export const teacherApi = {
   generateQuestion: (data) => client.post('/teacher/questions/ai-generate', data),
   updateAssessmentQuestions: (id, data) => client.put(`/teacher/assessments/${id}/questions`, data),
   convertBankQuestions: (questionIds) => client.post('/teacher/questions/to-enhanced', { question_ids: questionIds }),
+  suggestMisconceptions: (data) => client.post('/teacher/assessments/enhanced/suggest-misconceptions', data),
 
   // Templates
   getTemplates: () => client.get('/teacher/templates'),
@@ -121,6 +122,21 @@ export const teacherApi = {
   getAssessmentAnalytics: (id) => client.get(`/teacher/analytics/assessment/${id}/full`),
   getMathAnalytics: (params) => client.get('/teacher/analytics/math-performance', { params }),
 
+  // Misconception follow-up practice
+  getFollowUpPractice: (assessmentId, studentId) => client.get(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`),
+  generateFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`),
+  regenerateFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice/regenerate`),
+  updateFollowUpPractice: (assessmentId, studentId, data) => client.put(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`, data),
+  approveFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice/approve`),
+
+  // Misconception analysis (moved from raw axios in AssessmentAnalyticsPage; same URLs/payloads)
+  getAssessmentMisconceptions: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/misconceptions`),
+  analyzeAssessmentMisconceptions: (assessmentId) => client.post(`/teacher/assessments/${assessmentId}/misconceptions/analyze`),
+  getMisconceptionRun: (assessmentId, runId) => client.get(`/teacher/assessments/${assessmentId}/misconceptions/runs/${runId}`),
+  confirmMisconception: (id) => client.post(`/misconceptions/${id}/confirm`),
+  dismissMisconception: (id) => client.post(`/misconceptions/${id}/dismiss`),
+  correctMisconception: (id, data) => client.put(`/misconceptions/${id}`, data),
+  
   // Usage
   getUsage: () => client.get('/teacher/usage'),
 
