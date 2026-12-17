@@ -13,6 +13,7 @@ const AIBulkGenerator = lazy(() => import('../components/EnhancedAssessmentBuild
 const QuestionBankPicker = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionBankPicker'));
 const OCRExtractionReview = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRExtractionReview'));
 const OCRUploadStep = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRUploadStep'));
+const QuestionSourcePicker = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionSourcePicker'));
 
 export const SUBJECT_GROUPS = [
   {
@@ -1185,34 +1186,21 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                 </Suspense>
               ))}
 
-              <div className="flex gap-3">
-                <button
-                  onClick={addQuestion}
-                  disabled={assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE' && assessmentData.questions.length >= 10}
-                  className="flex-1 py-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 text-gray-600 hover:text-blue-600 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  + Add Question Manually
-                </button>
-                {assessmentData.assessmentMode !== OCR_GCSE_MODE && (
-                  <button
-                    onClick={() => setShowAIBulk(true)}
-                    className="flex-1 py-4 border-2 border-dashed border-purple-300 rounded-lg hover:border-purple-400 hover:bg-purple-50 text-purple-600 hover:text-purple-700 font-medium transition-colors"
-                  >
-                    🤖 Generate Questions with AI
-                  </button>
-                )}
-                {/* Bank questions have no parts[] — hidden for structured mode,
-                    same reasoning AIBulkGenerator uses to exclude GRAPH_PLOT there. */}
-                {assessmentData.assessmentMode !== OCR_GCSE_MODE &&
-                  assessmentData.assessmentMode !== 'EXAM_STRUCTURED_GCSE_STYLE' && (
-                  <button
-                    onClick={() => setShowBankPicker(true)}
-                    className="flex-1 py-4 border-2 border-dashed border-emerald-300 rounded-lg hover:border-emerald-400 hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
-                  >
-                    📚 Add from Question Bank
-                  </button>
-                )}
-              </div>
+              {/* Where questions come from (#360): the same sources in every type, and teachers can mix them. */}
+              <Suspense fallback={<div className="p-4 text-center text-gray-500">Loading…</div>}>
+              <QuestionSourcePicker
+                assessmentMode={assessmentData.assessmentMode}
+                variant={assessmentData.questions.length === 0 ? 'start' : 'add'}
+                onWrite={addQuestion}
+                onGenerate={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowAIBulk(true) : undefined}
+                onBank={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowBankPicker(true) : undefined}
+                writeDisabledReason={
+                  assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE' && assessmentData.questions.length >= 10
+                    ? 'Formative assessments hold up to 10 questions'
+                    : undefined
+                }
+              />
+              </Suspense>
             </div>
             )}
 

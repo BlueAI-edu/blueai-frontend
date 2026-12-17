@@ -1,82 +1,88 @@
 import React from 'react';
 
+/**
+ * Step 1: what kind of assessment? (#360 create flow; backend design note #378 §8)
+ *
+ * Three types, described by purpose. Limits (how many questions, which types)
+ * are shown later, when they matter. "Past Paper Upload" is no longer a fourth
+ * card: a whole paper is a shortcut below the cards that opens the same
+ * full-paper workflow as before (mode OCR_GENERATED_GCSE_PAST_PAPER).
+ */
+export const PAST_PAPER_MODE = 'OCR_GENERATED_GCSE_PAST_PAPER';
+
+export const ASSESSMENT_TYPES = [
+  {
+    id: 'FORMATIVE_SINGLE_LONG_RESPONSE',
+    name: 'Formative',
+    description: 'Check understanding during a topic, for example extended 6-mark explanations',
+    icon: '💡',
+  },
+  {
+    id: 'SUMMATIVE_MULTI_QUESTION',
+    name: 'Summative',
+    description: 'End-of-topic or end-of-term test mixing multiple choice, short and longer answers',
+    icon: '📊',
+  },
+  {
+    id: 'EXAM_STRUCTURED_GCSE_STYLE',
+    name: 'GCSE Structured',
+    description: 'Exam-style questions with parts (01.1, 01.2) and shared figures',
+    icon: '📄',
+  },
+];
+
 const AssessmentModeSelector = ({ selectedMode, onModeChange }) => {
-  const modes = [
-    {
-      id: 'OCR_GENERATED_GCSE_PAST_PAPER',
-      name: 'Past Paper Upload',
-      description: 'Upload any past paper PDF (question paper and/or mark scheme) — questions, diagrams, and marking points are extracted automatically for you to review',
-      questions: 'Extracted from PDF',
-      icon: '📤',
-      color: 'bg-orange-50 border-orange-300 hover:bg-orange-100'
-    },
-    {
-      id: 'FORMATIVE_SINGLE_LONG_RESPONSE',
-      name: 'Formative Assessment',
-      description: 'In-depth extended-response questions — 6-mark science explanations, 10–15 mark English responses, or similar',
-      questions: '1-10 long-response questions',
-      icon: '📋',
-      color: 'bg-blue-50 border-blue-300 hover:bg-blue-100'
-    },
-    {
-      id: 'SUMMATIVE_MULTI_QUESTION',
-      name: 'Summative Assessment',
-      description: 'End-of-topic or end-of-term test mixing question types — multiple choice, 1–3 mark short answers, and longer responses',
-      questions: '3-20 questions',
-      icon: '📊',
-      color: 'bg-green-50 border-green-300 hover:bg-green-100'
-    },
-    {
-      id: 'EXAM_STRUCTURED_GCSE_STYLE',
-      name: 'GCSE Structured Exam',
-      description: 'Exam-style questions with sub-parts (1a, 1b, 1c) and shared stimulus — test one topic GCSE-style without uploading a full paper',
-      questions: '1-5 structured questions',
-      icon: '📄',
-      color: 'bg-purple-50 border-purple-300 hover:bg-purple-100'
-    }
-  ];
+  const pastPaperSelected = selectedMode === PAST_PAPER_MODE;
 
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Select Assessment Type</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">What kind of assessment?</h3>
         <p className="text-sm text-gray-600 mb-4">
-          Choose the type of assessment you want to create. This determines the structure and student experience.
+          This sets how students see it and how it's marked. You'll choose where the questions come from next.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {modes.map((mode) => (
-          <button
-            key={mode.id}
-            onClick={() => onModeChange(mode.id)}
-            className={`text-left p-4 rounded-lg border-2 transition-all ${
-              selectedMode === mode.id
-                ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50'
-                : mode.color
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <span className="text-3xl">{mode.icon}</span>
-              <div className="flex-1">
-                <h4 className="font-semibold text-gray-900 mb-1">{mode.name}</h4>
-                <p className="text-sm text-gray-600 mb-2">{mode.description}</p>
-                <div className="flex gap-4 text-xs text-gray-500">
-                  <span>📝 {mode.questions}</span>
-                </div>
-              </div>
-              {selectedMode === mode.id && (
-                <div className="flex-shrink-0">
-                  <div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-            </div>
-          </button>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4" role="radiogroup" aria-label="Assessment type">
+        {ASSESSMENT_TYPES.map((type) => {
+          const selected = selectedMode === type.id;
+          return (
+            <button
+              key={type.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onModeChange(type.id)}
+              className={`text-left p-4 rounded-lg border-2 transition-all ${
+                selected
+                  ? 'ring-2 ring-blue-500 border-blue-500 bg-blue-50'
+                  : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50'
+              }`}
+            >
+              <span className="text-2xl" aria-hidden="true">{type.icon}</span>
+              <h4 className="font-semibold text-gray-900 mt-2 mb-1">{type.name}</h4>
+              <p className="text-sm text-gray-600">{type.description}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        className={`flex flex-wrap items-center gap-2 text-sm rounded-lg px-4 py-3 ${
+          pastPaperSelected ? 'bg-orange-50 border-2 border-orange-300' : 'bg-gray-50'
+        }`}
+      >
+        <span aria-hidden="true">📤</span>
+        <span className="text-gray-700">Have a whole past paper?</span>
+        <button
+          type="button"
+          onClick={() => onModeChange(PAST_PAPER_MODE)}
+          aria-pressed={pastPaperSelected}
+          className="font-medium text-blue-700 underline hover:text-blue-900"
+        >
+          Import a full paper
+        </button>
+        {pastPaperSelected && <span className="text-orange-700">· Selected: question paper and mark scheme PDFs, reviewed page by page</span>}
       </div>
     </div>
   );
