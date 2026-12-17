@@ -1,6 +1,7 @@
 import React from 'react';
 import LaTeXRenderer from '../LaTeXRenderer';
-import DiagramRenderer from '../DiagramRenderer';
+import FigureList from '../FigureList';
+import { getPartFigures, removePartFigure } from '@/lib/figures';
 
 const LaTeXPreview = ({ text, label }) => {
   if (!text || !text.includes('$')) return null;
@@ -40,6 +41,12 @@ const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => 
       partLabel: String.fromCharCode(97 + i) // a, b, c, d...
     }));
     onPartsChange(relabeled);
+  };
+
+  const replacePart = (index, part) => {
+    const newParts = [...parts];
+    newParts[index] = part;
+    onPartsChange(newParts);
   };
 
   const updatePart = (index, field, value) => {
@@ -123,20 +130,13 @@ const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => 
                     <LaTeXPreview text={part.partPrompt} label={`part ${part.partLabel}`} />
                   </div>
 
-                  {/* Extracted diagram for this part — teacher can remove if incorrectly assigned */}
-                  {part.partStimulus && (
+                  {/* Figures for this part — teacher can remove any that were wrongly assigned */}
+                  {getPartFigures(part).length > 0 && (
                     <div className="border border-amber-200 bg-amber-50 rounded-lg p-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-xs font-medium text-amber-700">Extracted diagram for part ({part.partLabel})</p>
-                        <button
-                          type="button"
-                          onClick={() => updatePart(index, 'partStimulus', null)}
-                          className="text-xs text-red-600 hover:text-red-800 hover:underline"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      <DiagramRenderer diagram={part.partStimulus} />
+                      <p className="text-xs font-medium text-amber-700 mb-1">
+                        {getPartFigures(part).length > 1 ? `Figures for part (${part.partLabel})` : `Extracted diagram for part (${part.partLabel})`}
+                      </p>
+                      <FigureList figures={getPartFigures(part)} onRemove={(i) => replacePart(index, removePartFigure(part, i))} />
                     </div>
                   )}
 
