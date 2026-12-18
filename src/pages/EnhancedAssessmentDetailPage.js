@@ -8,6 +8,9 @@ import { handleApiError, showSuccess } from '@/lib/handle-error';
 import { teacherApi } from '@/services/api';
 import BackButton from '@/components/BackButton';
 import { AssessmentScoreSetting } from '@/components/AssessmentScoreSetting';
+import { AssignWorkFields, EMPTY_WORK } from '@/components/homework/AssignWorkFields';
+import { AssignmentMeta } from '@/components/homework/AssignmentMeta';
+import { KIND_LABELS, formatDue, localInputToIso } from '@/components/homework/labels';
 
 export const EnhancedAssessmentDetailPage = ({ user }) => {
   const { assessmentId } = useParams();
@@ -21,6 +24,8 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
   const [assigning, setAssigning] = useState(false);
   const [assignResult, setAssignResult] = useState(null);
   const [detailAssignments, setDetailAssignments] = useState([]);
+  const [earlierVersionAttempts, setEarlierVersionAttempts] = useState(0);
+  const [work, setWork] = useState(EMPTY_WORK); // QB-09: kind, due date, instructions, chosen students
 
   useEffect(() => {
     loadData();
@@ -51,6 +56,7 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
         submissions: visibleSubmissions,
       });
       setDetailAssignments(assignmentsRes.data.assignments || []);
+      setEarlierVersionAttempts(assignmentsRes.data.attempts_on_earlier_version || 0);
       setLoading(false);
     } catch (error) {
       setLoading(false);
@@ -153,6 +159,7 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
   const openAssignModal = async () => {
     setAssignResult(null);
     setSelectedClassId('');
+    setWork(EMPTY_WORK);
     setShowAssignModal(true);
     try {
       const res = await axios.get(`${API}/teacher/classes`);
@@ -172,9 +179,15 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
 
   const handleAssign = async () => {
     if (!selectedClassId) return;
+    if (work.studentIds !== null && work.studentIds.length === 0) {
+      handleApiError(null, 'Choose at least one student, or set it for the whole class');
+      return;
+    }
     setAssigning(true);
     try {
-      const res = await teacherApi.createAssignment(assessmentId, { class_id: selectedClassId });
+      const payload = { class_id: selectedClassId, kind: work.kind, instructions: work.instructions, due_at: localInputToIso(work.dueLocal) };
+      if (work.studentIds !== null) payload.student_ids = work.studentIds;
+      const res = await teacherApi.createAssignment(assessmentId, payload);
       setAssignResult(res.data);
       loadData();
     } catch (error) {
@@ -262,6 +275,7 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
                             }`}>
                               {a.status}
                             </span>
+                            <AssignmentMeta assignment={a} onChanged={loadData} />
                           </div>
                         ))}
                       </div>
@@ -304,6 +318,14 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
               </button>
             </div>
           </div>
+
+          {/* QB-09 §2: classes keep the version they were given */}
+          {earlierVersionAttempts > 0 && (
+            <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700" data-testid="earlier-version-notice">
+              {earlierVersionAttempts} student{earlierVersionAttempts === 1 ? '' : 's'} answered an earlier version of this
+              assessment. Their work is marked against the version they were given.
+            </div>
+          )}
 
           {/* OCR lock banner */}
           {isOcrLocked && (
@@ -501,7 +523,7 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
       {/* Assign to Class Modal */}
       {showAssignModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full">
+          <div className="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-900">Assign to Class</h2>
               <button onClick={() => { setShowAssignModal(false); setAssignResult(null); }} className="text-gray-500 hover:text-gray-700">
@@ -518,7 +540,13 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <p className="font-semibold text-gray-900">Assigned to {assignResult.class_name}!</p>
+                  <p className="font-semibold text-gray-900">
+                    {KIND_LABELS[assignResult.assignment.kind] || 'Assessment'} set for {assignResult.class_name}
+                    {Array.isArray(assignResult.assignment.student_ids) ? ` (${assignResult.assignment.student_ids.length} chosen students)` : ''}
+                  </p>
+                  {assignResult.assignment.due_at && (
+                    <p className="text-sm text-gray-600">Due {formatDue(assignResult.assignment.due_at)}</p>
+                  )}
                   <div className="bg-blue-50 rounded-lg p-4">
                     <p className="text-xs text-gray-500 mb-1">Student join code</p>
                     <p className="text-3xl font-mono font-bold text-blue-700 tracking-widest">{assignResult.assignment.join_code}</p>
@@ -552,6 +580,7 @@ export const EnhancedAssessmentDetailPage = ({ user }) => {
                       </select>
                     )}
                   </div>
+                  <AssignWorkFields classId={selectedClassId} value={work} onChange={setWork} />
                   <div className="flex gap-3 pt-2">
                     <button
                       onClick={() => { setShowAssignModal(false); setAssignResult(null); }}

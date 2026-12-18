@@ -8,6 +8,7 @@ import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
 import { cleanQuestionsForSave, validateAssociations, collectLocalRefs, assignMissingRefs } from '@/lib/misconceptions';
 import { BankQuestionCard } from '@/components/bank/BankQuestionCard';
+import { QuestionRoleControl } from '@/components/homework/QuestionRoleControl';
 
 const AssessmentModeSelector = lazy(() => import('../components/EnhancedAssessmentBuilder/AssessmentModeSelector'));
 const QuestionEditor = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionEditor'));
@@ -1216,39 +1217,43 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
             {(assessmentData.assessmentMode !== OCR_GCSE_MODE || ocrReviewState === 'editing') && (
               <div className="space-y-4">
-                {assessmentData.questions.map((question, index) => (question.bankRef ? (
-                  <BankQuestionCard
-                    key={question.bankRef.versionId}
-                    question={question}
-                    index={index}
-                    count={assessmentData.questions.length}
-                    onMove={moveQuestion}
-                    onRemove={removeQuestion}
-                  />
-                ) : (
-                  <Suspense key={index} fallback={<div className="p-4 bg-white rounded-lg shadow text-center text-gray-500">Loading question...</div>}>
-                    <QuestionEditor
-                      key={index}
-                      question={question}
-                      questionIndex={index}
-                      onQuestionChange={updateQuestion}
-                      onRemove={removeQuestion}
-                      assessmentMode={assessmentData.assessmentMode}
-                      assessmentId={assessmentId}
-                      assessmentContext={{
-                        subject: assessmentData.subject,
-                        stage: assessmentData.stage,
-                        examBoard: assessmentData.examBoard,
-                        tier: assessmentData.tier,
-                        topic: assessmentData.topic,
-                        subtopic: assessmentData.subtopic,
-                        difficulty: assessmentData.difficulty,
-                      }}
-                      usedRefsKey={usedRefsKey}
-                      canShareWithSchool={Boolean(user?.organisation_id)}
-                    />
-                  </Suspense>
-                )))}
+                {assessmentData.questions.map((question, index) => (
+                  <div key={question.bankRef ? question.bankRef.versionId : `q-${index}`}>
+                    <QuestionRoleControl question={question} index={index} onChange={updateQuestion} />
+                    {question.bankRef ? (
+                      <BankQuestionCard
+                        question={question}
+                        index={index}
+                        count={assessmentData.questions.length}
+                        onMove={moveQuestion}
+                        onRemove={removeQuestion}
+                      />
+                    ) : (
+                      <Suspense fallback={<div className="p-4 bg-white rounded-lg shadow text-center text-gray-500">Loading question...</div>}>
+                        <QuestionEditor
+                          key={index}
+                          question={question}
+                          questionIndex={index}
+                          onQuestionChange={updateQuestion}
+                          onRemove={removeQuestion}
+                          assessmentMode={assessmentData.assessmentMode}
+                          assessmentId={assessmentId}
+                          assessmentContext={{
+                            subject: assessmentData.subject,
+                            stage: assessmentData.stage,
+                            examBoard: assessmentData.examBoard,
+                            tier: assessmentData.tier,
+                            topic: assessmentData.topic,
+                            subtopic: assessmentData.subtopic,
+                            difficulty: assessmentData.difficulty,
+                          }}
+                          usedRefsKey={usedRefsKey}
+                          canShareWithSchool={Boolean(user?.organisation_id)}
+                        />
+                      </Suspense>
+                    )}
+                  </div>
+                ))}
 
               <div className="flex gap-3">
                 <button

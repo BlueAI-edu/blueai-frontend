@@ -15,6 +15,7 @@ import { BankFigure } from '../components/bank/attempt/BankFigure';
 import { BankPartResponses } from '../components/bank/attempt/BankPartResponses';
 import { publicApi } from '@/services/api';
 import EnhancedFeedbackView from '../components/EnhancedFeedbackView';
+import { KIND_LABELS, formatDue } from '@/components/homework/labels';
 import QuestionSidebar from '../components/QuestionSidebar';
 import SecurityOverlays from '../components/SecurityOverlays';
 import { useTimer, formatTime } from '../hooks/use-timer';
@@ -29,6 +30,7 @@ export const EnhancedAttemptPage = () => {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(null);
   const [assessment, setAssessment] = useState(null);
+  const [assignmentInfo, setAssignmentInfo] = useState(null); // QB-09: homework/quiz, due date, instructions
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -188,6 +190,7 @@ export const EnhancedAttemptPage = () => {
       const response = await axios.get(`${API}/public/enhanced-attempt/${attemptId}`);
       setAttempt(response.data.attempt);
       setAssessment(response.data.assessment);
+      setAssignmentInfo(response.data.assignment || null);
       if (response.data.attempt.answers) {
         setAnswers(response.data.attempt.answers);
       }
@@ -513,6 +516,15 @@ export const EnhancedAttemptPage = () => {
           </button>
         </div>
         <div className="max-w-4xl mx-auto p-4 md:p-8">
+          {assignmentInfo && (assignmentInfo.kind !== 'assessment' || assignmentInfo.due_at || assignmentInfo.instructions) && (
+            <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-900" data-testid="assignment-banner">
+              <p className="font-medium">
+                {KIND_LABELS[assignmentInfo.kind] || 'Assessment'}
+                {assignmentInfo.due_at ? ` · due ${formatDue(assignmentInfo.due_at)}` : ''}
+              </p>
+              {assignmentInfo.instructions && <p className="mt-1 whitespace-pre-line">{assignmentInfo.instructions}</p>}
+            </div>
+          )}
           <div className="bg-white rounded-lg shadow-sm p-4 md:p-6 mb-6">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h2 className="text-xl md:text-2xl font-bold text-gray-900">

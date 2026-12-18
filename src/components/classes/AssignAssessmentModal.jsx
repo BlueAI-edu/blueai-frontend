@@ -3,6 +3,8 @@ import axios from 'axios';
 import { API } from '@/config';
 import { getApiErrorMessage } from '@/lib/handle-error';
 import { teacherApi } from '@/services/api';
+import { AssignWorkFields, EMPTY_WORK } from '@/components/homework/AssignWorkFields';
+import { localInputToIso } from '@/components/homework/labels';
 
 const AssignAssessmentModal = ({ classId, onClose, onAssigned }) => {
   const [assessments, setAssessments] = useState([]);
@@ -11,6 +13,7 @@ const AssignAssessmentModal = ({ classId, onClose, onAssigned }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [work, setWork] = useState(EMPTY_WORK); // QB-09
 
   useEffect(() => {
     teacherApi.getAssessments()
@@ -21,10 +24,16 @@ const AssignAssessmentModal = ({ classId, onClose, onAssigned }) => {
 
   const handleAssign = async () => {
     if (!selectedId) return;
+    if (work.studentIds !== null && work.studentIds.length === 0) {
+      setError('Choose at least one student, or set it for the whole class');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
-      const res = await teacherApi.createAssignment(selectedId, { class_id: classId });
+      const payload = { class_id: classId, kind: work.kind, instructions: work.instructions, due_at: localInputToIso(work.dueLocal) };
+      if (work.studentIds !== null) payload.student_ids = work.studentIds;
+      const res = await teacherApi.createAssignment(selectedId, payload);
       setResult(res.data);
       onAssigned();
     } catch (err) {
@@ -39,7 +48,7 @@ const AssignAssessmentModal = ({ classId, onClose, onAssigned }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-md w-full">
+      <div className="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-900">Assign Assessment to Class</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
@@ -93,6 +102,7 @@ const AssignAssessmentModal = ({ classId, onClose, onAssigned }) => {
                   </select>
                 )}
               </div>
+              <AssignWorkFields classId={classId} value={work} onChange={setWork} />
               <div className="flex gap-3 pt-2">
                 <button onClick={onClose} className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200">Cancel</button>
                 <button

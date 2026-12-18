@@ -3,6 +3,8 @@ import { teacherApi } from '@/services/api';
 import DiagnosisRunPanel from './DiagnosisRunPanel';
 import FindingsReview from './FindingsReview';
 import ConfirmedMisconceptionsPanel from './ConfirmedMisconceptionsPanel';
+import { SetFollowUpDialog } from '@/components/homework/SetFollowUpDialog';
+import { FollowUpList } from '@/components/homework/FollowUpList';
 // ------------------------------------------------------------------ //
 // Tab: Misconceptions (#279)
 // ------------------------------------------------------------------ //
@@ -25,6 +27,8 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
   const [editText, setEditText] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [followUpFor, setFollowUpFor] = useState(null); // QB-09: finding id the Set follow-up dialog starts from
+  const [followUpsKey, setFollowUpsKey] = useState(0);
 
   const questionByNumber = new Map(
     questions.map((question) => [
@@ -172,6 +176,15 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
           </button>
         </div>
       )}
+
+      {/* QB-09: follow-ups set from these findings, and the dialog that sets one */}
+      <FollowUpList assessmentId={assessmentId} refreshKey={followUpsKey} />
+      <SetFollowUpDialog
+        open={!!followUpFor}
+        findingId={followUpFor}
+        onClose={() => setFollowUpFor(null)}
+        onDone={() => setFollowUpsKey((k) => k + 1)}
+      />
 
       {/* Overview */}
       {misconceptions.length > 0 && (
@@ -351,15 +364,32 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
                             </div>
                           </div>
 
-                          <button
-                            onClick={() =>
-                              setExpandedTag(isExpanded ? null : misconceptionKey)
-                            }
-                            aria-expanded={isExpanded}
-                            className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1"
-                          >
-                            {isExpanded ? 'Hide details ↑' : 'Review details ↓'}
-                          </button>
+                          <div className="shrink-0 flex flex-col sm:flex-row items-end sm:items-center gap-2">
+                            {(() => {
+                              // QB-09 §4: only a confirmed finding can start a follow-up; the dialog is a review, not a send.
+                              const confirmed = instances.find((i) => i.status === 'confirmed');
+                              return (
+                                <button
+                                  onClick={() => confirmed && setFollowUpFor(confirmed.id)}
+                                  disabled={!confirmed}
+                                  title={confirmed ? 'Choose students and questions, then approve' : 'Confirm at least one finding in this row first'}
+                                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                                  data-testid={`set-follow-up-${m.canonical_tag}`}
+                                >
+                                  Set follow-up
+                                </button>
+                              );
+                            })()}
+                            <button
+                              onClick={() =>
+                                setExpandedTag(isExpanded ? null : misconceptionKey)
+                              }
+                              aria-expanded={isExpanded}
+                              className="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1"
+                            >
+                              {isExpanded ? 'Hide details ↑' : 'Review details ↓'}
+                            </button>
+                          </div>
                         </div>
 
                         {/* Expanded finding details */}

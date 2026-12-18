@@ -55,6 +55,14 @@ export const teacherApi = {
   deleteAssignment: (id) => client.delete(`/teacher/assignments/${id}`),
   getAssignmentSubmissions: (id) => client.get(`/teacher/assignments/${id}/submissions`),
   publishAssessment: (id) => client.post(`/teacher/assessments/${id}/publish`),
+  // QB-09: homework and quizzes, progress, follow-up
+  updateAssignment: (id, data) => client.patch(`/teacher/assignments/${id}`, data),
+  refreshAssignmentSnapshot: (id) => client.post(`/teacher/assignments/${id}/refresh-snapshot`),
+  getAssignmentProgress: (id) => client.get(`/teacher/assignments/${id}/progress`),
+  getFollowUpSuggestions: (findingId) => client.get(`/teacher/findings/${findingId}/follow-up-suggestions`),
+  createFollowUp: (data) => client.post('/teacher/follow-ups', data),
+  getFollowUps: (assessmentId) => client.get('/teacher/follow-ups', { params: { assessment_id: assessmentId } }),
+  getFollowUpEvidence: (id) => client.get(`/teacher/follow-ups/${id}`),
 
   // Questions
   getQuestions: () => client.get('/teacher/questions'),
