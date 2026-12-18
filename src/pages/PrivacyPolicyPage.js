@@ -48,7 +48,7 @@ export function PrivacyPolicyPage() {
               students' and teachers' personal data.
             </p>
             <p className="mt-2">
-              You can contact us at: <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>
+              You can contact us at: <a href="mailto:privacy@blueai.education" className="text-blue-600 hover:underline">privacy@blueai.education</a>
             </p>
           </section>
 
@@ -181,7 +181,7 @@ export function PrivacyPolicyPage() {
             </ul>
             <p className="mt-3 text-sm">
               To exercise any of these rights, contact us at{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>.
+              <a href="mailto:privacy@blueai.education" className="text-blue-600 hover:underline">privacy@blueai.education</a>.
               We will respond within 30 days. If you are unsatisfied with our response, you have the right
               to lodge a complaint with the Information Commissioner's Office (ICO) at{' '}
               <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">ico.org.uk</a>.
@@ -207,7 +207,7 @@ export function PrivacyPolicyPage() {
               httpOnly session cookies, hashed passwords, and rate limiting on authentication endpoints.
               No system is completely secure — if you believe there has been a security incident,
               contact us immediately at{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>.
+              <a href="mailto:privacy@blueai.education" className="text-blue-600 hover:underline">privacy@blueai.education</a>.
             </p>
           </section>
 
@@ -237,7 +237,7 @@ export function PrivacyPolicyPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">11. Contact</h2>
             <p className="text-sm">
               For any questions about this policy or how we handle your data, contact us at{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>.
+              <a href="mailto:privacy@blueai.education" className="text-blue-600 hover:underline">privacy@blueai.education</a>.
             </p>
           </section>
 
@@ -248,7 +248,7 @@ export function PrivacyPolicyPage() {
         <div className="max-w-3xl mx-auto px-6 flex flex-wrap gap-4 text-sm text-gray-500">
           <span>© {new Date().getFullYear()} BlueAI. All rights reserved.</span>
           <button onClick={() => navigate('/terms')} className="hover:text-gray-800">Terms of Service</button>
-          <a href="mailto:hello@blueai.app" className="hover:text-gray-800">hello@blueai.app</a>
+          <a href="mailto:privacy@blueai.education" className="hover:text-gray-800">privacy@blueai.education</a>
         </div>
       </footer>
     </div>
