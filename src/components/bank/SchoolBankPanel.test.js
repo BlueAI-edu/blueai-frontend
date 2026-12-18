@@ -11,7 +11,7 @@ jest.mock('@/components/EntraConnectorPanel', () => ({ EntraConnectorPanel: () =
 jest.mock('@/components/SchoolManagementPanel', () => ({ SchoolManagementPanel: () => <div data-testid="school-management" /> }));
 jest.mock('@/services/api', () => ({
   authApi: { logout: jest.fn() },
-  adminApi: { getOrganisations: jest.fn() },
+  adminApi: { getOrganisations: jest.fn(), getSchoolSettings: jest.fn(() => Promise.resolve({ data: { score_visibility_defaults: {} } })) },
   bankApi: { getAsset: jest.fn() },
   bankAdminApi: {
     listQuestions: jest.fn(), getReviewers: jest.fn(), getSchoolTeachers: jest.fn(), grantReviewer: jest.fn(), revokeReviewer: jest.fn(),
