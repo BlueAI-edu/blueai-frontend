@@ -411,7 +411,7 @@ export const ClassDetailPage = ({ user }) => {
           onClose={() => setShowAssignModal(false)}
           onAssigned={() => {
             setShowAssignModal(false);
-            setActiveTab('assignments');
+            setActiveTab('assessments');
             loadAssignments();
           }}
         />
