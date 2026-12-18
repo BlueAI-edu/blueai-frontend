@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { teacherApi } from '@/services/api';
+import DiagnosisRunPanel from './DiagnosisRunPanel';
+import FindingsReview from './FindingsReview';
 // ------------------------------------------------------------------ //
 // Tab: Misconceptions (#279)
 // ------------------------------------------------------------------ //
@@ -17,8 +19,6 @@ import { teacherApi } from '@/services/api';
 const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
   const [misconceptions, setMisconceptions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [runStatus, setRunStatus] = useState(null);
   const [expandedTag, setExpandedTag] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
@@ -29,7 +29,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
   const [practiceBusy, setPracticeBusy] = useState({});
   const [practiceEditing, setPracticeEditing] = useState({});
   const [practiceError, setPracticeError] = useState({});
-  const pollRef = useRef(null);
 
   const questionByNumber = new Map(
     questions.map((question) => [
@@ -52,53 +51,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
 
   useEffect(() => {
     load();
-
-    return () => {
-      if (pollRef.current) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
-    };
   }, [assessmentId]);
-
-  const handleAnalyze = async () => {
-    setAnalyzing(true);
-    setRunStatus('running');
-    setActionError('');
-
-    try {
-      const res = await teacherApi.analyzeAssessmentMisconceptions(assessmentId);
-
-      const runId = res.data.run_id;
-
-      pollRef.current = setInterval(async () => {
-        try {
-          const runRes = await teacherApi.getMisconceptionRun(assessmentId, runId);
-
-          if (runRes.data.status !== 'running') {
-            clearInterval(pollRef.current);
-            pollRef.current = null;
-
-            setRunStatus(runRes.data.status);
-            setAnalyzing(false);
-            await load();
-          }
-        } catch {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
-          setAnalyzing(false);
-          setRunStatus('error');
-          setActionError('Unable to check the analysis status. Please try again.');
-        }
-      }, 3000);
-    } catch (err) {
-      setAnalyzing(false);
-      setRunStatus('error');
-      setActionError(
-        err.response?.data?.detail || 'Analysis could not be started. Please try again.'
-      );
-    }
-  };
 
   const handleAction = async (instanceId, action, payload) => {
     setBusyId(instanceId);
@@ -110,7 +63,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
       }  else if (action === 'dismiss') {
         await teacherApi.dismissMisconception(instanceId);
       } else if (action === 'correct') {
-        await axios.put(`${API}/misconceptions/${instanceId}`, payload);
+        await teacherApi.correctMisconception(instanceId, payload);
         setEditingId(null);
      }
 
@@ -349,55 +302,16 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
 
   return (
     <div className="space-y-5">
-
-      {/* Page heading and analysis control */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="max-w-2xl">
-            <h3 className="text-base font-semibold text-gray-900">
-              Misconception Analysis
-            </h3>
-            <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-              Identify recurring misunderstandings from student responses.
-              Examine the evidence, review each finding and decide what action
-              to take.
-            </p>
-          </div>
-
-          <button
-            onClick={handleAnalyze}
-            disabled={analyzing}
-            className="shrink-0 px-4 py-2.5 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {analyzing ? 'Analysing submissions…' : 'Analyse Misconceptions'}
-          </button>
+      <DiagnosisRunPanel assessmentId={assessmentId} />
+      <FindingsReview assessmentId={assessmentId} />
+      {misconceptions.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <h3 className="text-base font-semibold text-gray-900">Earlier analysis results</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            These come from the previous analysis tool. New findings appear under Findings to review.
+          </p>
         </div>
-
-        {analyzing && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-indigo-700">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-              Analysing marked submissions. This may take a little while.
-            </div>
-          </div>
-        )}
-
-        {runStatus === 'complete' && !analyzing && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <p className="text-xs text-green-700">
-              Analysis completed. The results below reflect the latest available analysis.
-            </p>
-          </div>
-        )}
-
-        {runStatus === 'error' && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <p className="text-sm text-red-700">
-              The analysis did not complete successfully. You can try again.
-            </p>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Action feedback */}
       {actionError && (
@@ -464,27 +378,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
             </p>
           </div>
         </section>
-      )}
-
-      {/* No results */}
-      {misconceptions.length === 0 && (
-        <div className="bg-white rounded-xl border border-dashed border-gray-300 p-10 text-center">
-          <div className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-xl">
-            ◇
-          </div>
-
-          <h4 className="text-base font-semibold text-gray-800">
-            {runStatus === 'complete'
-              ? 'No misconceptions identified'
-              : 'No analysis results yet'}
-          </h4>
-
-          <p className="text-sm text-gray-500 max-w-md mx-auto mt-2 leading-relaxed">
-            {runStatus === 'complete'
-              ? 'The analysis did not identify clear evidence of specific misconceptions in the marked responses. This does not necessarily mean students made no mistakes.'
-              : 'Run misconception analysis to examine marked student responses for evidence of recurring misunderstandings.'}
-          </p>
-        </div>
       )}
 
       {/* Question groups */}
