@@ -1,5 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { teacherApi } from '@/services/api';
+import DiagnosisRunPanel from './DiagnosisRunPanel';
+import FindingsReview from './FindingsReview';
+import ConfirmedMisconceptionsPanel from './ConfirmedMisconceptionsPanel';
 // ------------------------------------------------------------------ //
 // Tab: Misconceptions (#279)
 // ------------------------------------------------------------------ //
@@ -17,19 +20,11 @@ import { teacherApi } from '@/services/api';
 const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
   const [misconceptions, setMisconceptions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [runStatus, setRunStatus] = useState(null);
   const [expandedTag, setExpandedTag] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [practiceByStudent, setPracticeByStudent] = useState({});
-  const [practiceLoading, setPracticeLoading] = useState({});
-  const [practiceBusy, setPracticeBusy] = useState({});
-  const [practiceEditing, setPracticeEditing] = useState({});
-  const [practiceError, setPracticeError] = useState({});
-  const pollRef = useRef(null);
 
   const questionByNumber = new Map(
     questions.map((question) => [
@@ -52,53 +47,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
 
   useEffect(() => {
     load();
-
-    return () => {
-      if (pollRef.current) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
-    };
   }, [assessmentId]);
-
-  const handleAnalyze = async () => {
-    setAnalyzing(true);
-    setRunStatus('running');
-    setActionError('');
-
-    try {
-      const res = await teacherApi.analyzeAssessmentMisconceptions(assessmentId);
-
-      const runId = res.data.run_id;
-
-      pollRef.current = setInterval(async () => {
-        try {
-          const runRes = await teacherApi.getMisconceptionRun(assessmentId, runId);
-
-          if (runRes.data.status !== 'running') {
-            clearInterval(pollRef.current);
-            pollRef.current = null;
-
-            setRunStatus(runRes.data.status);
-            setAnalyzing(false);
-            await load();
-          }
-        } catch {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
-          setAnalyzing(false);
-          setRunStatus('error');
-          setActionError('Unable to check the analysis status. Please try again.');
-        }
-      }, 3000);
-    } catch (err) {
-      setAnalyzing(false);
-      setRunStatus('error');
-      setActionError(
-        err.response?.data?.detail || 'Analysis could not be started. Please try again.'
-      );
-    }
-  };
 
   const handleAction = async (instanceId, action, payload) => {
     setBusyId(instanceId);
@@ -110,7 +59,7 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
       }  else if (action === 'dismiss') {
         await teacherApi.dismissMisconception(instanceId);
       } else if (action === 'correct') {
-        await axios.put(`${API}/misconceptions/${instanceId}`, payload);
+        await teacherApi.correctMisconception(instanceId, payload);
         setEditingId(null);
      }
 
@@ -124,157 +73,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
       setBusyId(null);
     }
   };
-
-
-  const loadPractice = async (studentId) => {
-    if (!studentId) return;
-
-    setPracticeLoading((prev) => ({ ...prev, [studentId]: true }));
-    setPracticeError((prev) => ({ ...prev, [studentId]: '' }));
-
-    try {
-      const res = await teacherApi.getFollowUpPractice(assessmentId, studentId);
-
-      setPracticeByStudent((prev) => ({
-        ...prev,
-        [studentId]: res.data.practice || null,
-      }));
-    } catch (err) {
-      setPracticeError((prev) => ({
-        ...prev,
-        [studentId]:
-          err.response?.data?.detail ||
-          'Unable to load this student’s practice set.',
-      }));
-    } finally {
-      setPracticeLoading((prev) => ({ ...prev, [studentId]: false }));
-    }
-  };
-
-  const generatePractice = async (studentId, regenerate = false) => {
-    if (!studentId) return;
-
-    setPracticeBusy((prev) => ({ ...prev, [studentId]: true }));
-    setPracticeError((prev) => ({ ...prev, [studentId]: '' }));
-
-    try {
-      const res = regenerate
-        ? await teacherApi.regenerateFollowUpPractice(assessmentId, studentId)
-        : await teacherApi.generateFollowUpPractice(assessmentId, studentId);
-
-      setPracticeByStudent((prev) => ({
-        ...prev,
-        [studentId]: res.data.practice,
-      }));
-
-      setPracticeEditing((prev) => ({
-        ...prev,
-        [studentId]: false,
-      }));
-    } catch (err) {
-      setPracticeError((prev) => ({
-        ...prev,
-        [studentId]:
-          err.response?.data?.detail ||
-          'Unable to generate follow-up questions.',
-      }));
-    } finally {
-      setPracticeBusy((prev) => ({ ...prev, [studentId]: false }));
-    }
-  };
-
-  const startPracticeEditing = (studentId, practice) => {
-    setPracticeEditing((prev) => ({
-      ...prev,
-      [studentId]: {
-        questions: practice.questions.map((question) => ({
-          ...question,
-          misconception_ids: [...question.misconception_ids],
-        })),
-      },
-    }));
-  };
-
-  const updatePracticeQuestion = (studentId, questionIndex, field, value) => {
-    setPracticeEditing((prev) => {
-      const current = prev[studentId];
-      if (!current || typeof current !== 'object') return prev;
-
-      const questions = current.questions.map((question, index) =>
-        index === questionIndex
-          ? { ...question, [field]: value }
-          : question
-      );
-
-      return {
-        ...prev,
-        [studentId]: { ...current, questions },
-      };
-    });
-  };
-
-  const savePractice = async (studentId) => {
-    const editor = practiceEditing[studentId];
-    if (!editor?.questions) return;
-
-    setPracticeBusy((prev) => ({ ...prev, [studentId]: true }));
-    setPracticeError((prev) => ({ ...prev, [studentId]: '' }));
-
-    try {
-      const res = await teacherApi.updateFollowUpPractice(
-        assessmentId,
-        studentId,
-        { questions: editor.questions }
-     );
-      setPracticeByStudent((prev) => ({
-        ...prev,
-        [studentId]: res.data.practice,
-      }));
-
-      setPracticeEditing((prev) => ({
-        ...prev,
-        [studentId]: false,
-      }));
-    } catch (err) {
-      setPracticeError((prev) => ({
-        ...prev,
-        [studentId]:
-          err.response?.data?.detail ||
-          'Unable to save the practice questions.',
-      }));
-    } finally {
-      setPracticeBusy((prev) => ({ ...prev, [studentId]: false }));
-    }
-  };
-
-  const approvePractice = async (studentId) => {
-    setPracticeBusy((prev) => ({ ...prev, [studentId]: true }));
-    setPracticeError((prev) => ({ ...prev, [studentId]: '' }));
-
-    try {
-      const res = await teacherApi.approveFollowUpPractice(assessmentId, studentId);
-
-      setPracticeByStudent((prev) => ({
-        ...prev,
-        [studentId]: res.data.practice,
-      }));
-
-      setPracticeEditing((prev) => ({
-        ...prev,
-        [studentId]: false,
-      }));
-    } catch (err) {
-      setPracticeError((prev) => ({
-        ...prev,
-        [studentId]:
-          err.response?.data?.detail ||
-          'Unable to approve this practice set.',
-      }));
-    } finally {
-      setPracticeBusy((prev) => ({ ...prev, [studentId]: false }));
-    }
-  };
-
 
   if (loading) {
     return (
@@ -349,55 +147,17 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
 
   return (
     <div className="space-y-5">
-
-      {/* Page heading and analysis control */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="max-w-2xl">
-            <h3 className="text-base font-semibold text-gray-900">
-              Misconception Analysis
-            </h3>
-            <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-              Identify recurring misunderstandings from student responses.
-              Examine the evidence, review each finding and decide what action
-              to take.
-            </p>
-          </div>
-
-          <button
-            onClick={handleAnalyze}
-            disabled={analyzing}
-            className="shrink-0 px-4 py-2.5 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {analyzing ? 'Analysing submissions…' : 'Analyse Misconceptions'}
-          </button>
+      <DiagnosisRunPanel assessmentId={assessmentId} />
+      <FindingsReview assessmentId={assessmentId} />
+      <ConfirmedMisconceptionsPanel assessmentId={assessmentId} />
+      {misconceptions.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <h3 className="text-base font-semibold text-gray-900">Earlier analysis results</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            These come from the previous analysis tool. New findings appear under Findings to review.
+          </p>
         </div>
-
-        {analyzing && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-indigo-700">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-              Analysing marked submissions. This may take a little while.
-            </div>
-          </div>
-        )}
-
-        {runStatus === 'complete' && !analyzing && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <p className="text-xs text-green-700">
-              Analysis completed. The results below reflect the latest available analysis.
-            </p>
-          </div>
-        )}
-
-        {runStatus === 'error' && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <p className="text-sm text-red-700">
-              The analysis did not complete successfully. You can try again.
-            </p>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Action feedback */}
       {actionError && (
@@ -464,27 +224,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
             </p>
           </div>
         </section>
-      )}
-
-      {/* No results */}
-      {misconceptions.length === 0 && (
-        <div className="bg-white rounded-xl border border-dashed border-gray-300 p-10 text-center">
-          <div className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-xl">
-            ◇
-          </div>
-
-          <h4 className="text-base font-semibold text-gray-800">
-            {runStatus === 'complete'
-              ? 'No misconceptions identified'
-              : 'No analysis results yet'}
-          </h4>
-
-          <p className="text-sm text-gray-500 max-w-md mx-auto mt-2 leading-relaxed">
-            {runStatus === 'complete'
-              ? 'The analysis did not identify clear evidence of specific misconceptions in the marked responses. This does not necessarily mean students made no mistakes.'
-              : 'Run misconception analysis to examine marked student responses for evidence of recurring misunderstandings.'}
-          </p>
-        </div>
       )}
 
       {/* Question groups */}
@@ -677,27 +416,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
                                   {instances.map((inst) => {
                                     const isEditing = editingId === inst.id;
                                     const isBusy = busyId === inst.id;
-                                    const studentId = inst.student_id;
-                                    const practice = studentId ? practiceByStudent[studentId] : undefined;
-                                    const practiceIsLoaded =
-                                      studentId && Object.prototype.hasOwnProperty.call(practiceByStudent, studentId);
-                                    const practiceIsLoading = studentId && practiceLoading[studentId];
-                                    const practiceIsBusy = studentId && practiceBusy[studentId];
-                                    const editor = studentId && practiceEditing[studentId];
-                                    const isPracticeEditing = Boolean(editor && typeof editor === 'object');
-
-                                    const studentConfirmedFindings = misconceptions.flatMap((finding) =>
-                                      (finding.instances || [])
-                                        .filter(
-                                          (item) =>
-                                            item.student_id === studentId &&
-                                            item.status === 'confirmed'
-                                        )
-                                        .map((item) => ({
-                                          id: item.id,
-                                          label: `Q${finding.question_number ?? '?'} · ${finding.description}`,
-                                        }))
-                                    );
 
                                     return (
                                       <div
@@ -739,265 +457,6 @@ const MisconceptionsTab = ({ assessmentId, questions = [] }) => {
                                             {inst.evidence || 'No response text available.'}
                                           </blockquote>
                                         </div>
-
-                                        {inst.status === 'confirmed' && studentId && (
-                                          <section className="mt-4 pt-4 border-t border-gray-100">
-                                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                                              <div>
-                                                <h6 className="text-xs font-semibold uppercase tracking-wide text-gray-700">
-                                                  Follow-up practice
-                                                </h6>
-                                                <p className="text-xs text-gray-500 mt-1">
-                                                  Generate targeted questions using all confirmed misconceptions
-                                                  for this student in this assessment.
-                                                </p>
-                                              </div>
-
-                                              {!practiceIsLoaded && (
-                                                <button
-                                                  onClick={() => loadPractice(studentId)}
-                                                  disabled={practiceIsLoading}
-                                                  className="shrink-0 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 rounded-lg px-3 py-2"
-                                                >
-                                                  {practiceIsLoading ? 'Checking…' : 'Load practice set'}
-                                                </button>
-                                              )}
-                                            </div>
-
-                                            {practiceError[studentId] && (
-                                              <p className="text-xs text-red-600 mt-3">
-                                                {practiceError[studentId]}
-                                              </p>
-                                            )}
-
-                                            {practiceIsLoaded && !practice && (
-                                              <div className="mt-3 rounded-lg border border-dashed border-gray-300 p-4">
-                                                <p className="text-sm text-gray-600">
-                                                  No practice set has been generated for this student yet.
-                                                </p>
-
-                                                <button
-                                                  onClick={() => generatePractice(studentId)}
-                                                  disabled={practiceIsBusy || studentConfirmedFindings.length === 0}
-                                                  className="mt-3 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg px-3 py-2"
-                                                >
-                                                  {practiceIsBusy ? 'Generating questions…' : 'Generate follow-up practice'}
-                                                </button>
-                                              </div>
-                                            )}
-
-                                            {practice && (
-                                              <div className="mt-3 rounded-lg border border-gray-200 overflow-hidden">
-                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200">
-                                                  <div className="flex items-center gap-2">
-                                                    <span className={`text-xs font-medium rounded-full px-2.5 py-1 ${
-                                                      practice.status === 'approved'
-                                                        ? 'bg-green-100 text-green-800'
-                                                        : 'bg-amber-100 text-amber-800'
-                                                    }`}>
-                                                      {practice.status === 'approved' ? 'Approved' : 'Draft'}
-                                                    </span>
-
-                                                    <span className="text-xs text-gray-500">
-                                                      {practice.questions?.length || 0} question
-                                                      {practice.questions?.length === 1 ? '' : 's'}
-                                                    </span>
-                                                  </div>
-
-                                                  {practice.status === 'draft' && !isPracticeEditing && (
-                                                    <div className="flex flex-wrap gap-2">
-                                                      <button
-                                                        onClick={() => startPracticeEditing(studentId, practice)}
-                                                        className="text-xs font-medium text-indigo-700 hover:text-indigo-900 px-2 py-1"
-                                                      >
-                                                        Edit questions
-                                                      </button>
-
-                                                      <button
-                                                        onClick={() => generatePractice(studentId, true)}
-                                                        disabled={practiceIsBusy}
-                                                        className="text-xs font-medium text-gray-700 hover:text-gray-900 disabled:opacity-50 px-2 py-1"
-                                                      >
-                                                        {practiceIsBusy ? 'Regenerating…' : 'Regenerate'}
-                                                      </button>
-                                                    </div>
-                                                  )}
-                                                </div>
-
-                                                <div className="p-4 space-y-4">
-                                                  {(isPracticeEditing ? editor.questions : practice.questions || []).map(
-                                                    (question, questionIndex) => (
-                                                      <div
-                                                        key={question.id || questionIndex}
-                                                        className="space-y-3"
-                                                      >
-                                                        <div>
-                                                          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                                                            Question {questionIndex + 1}
-                                                          </label>
-
-                                                          {isPracticeEditing ? (
-                                                            <textarea
-                                                              rows={3}
-                                                              value={question.question}
-                                                              onChange={(event) =>
-                                                                updatePracticeQuestion(
-                                                                  studentId,
-                                                                  questionIndex,
-                                                                  'question',
-                                                                  event.target.value
-                                                                )
-                                                              }
-                                                              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                            />
-                                                          ) : (
-                                                            <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
-                                                              {question.question}
-                                                            </p>
-                                                          )}
-                                                        </div>
-
-                                                        <div>
-                                                          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                                                            Suggested answer · Teacher only
-                                                          </label>
-
-                                                          {isPracticeEditing ? (
-                                                            <textarea
-                                                              rows={3}
-                                                              value={question.suggested_answer}
-                                                              onChange={(event) =>
-                                                                updatePracticeQuestion(
-                                                                  studentId,
-                                                                  questionIndex,
-                                                                  'suggested_answer',
-                                                                  event.target.value
-                                                                )
-                                                              }
-                                                              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                            />
-                                                          ) : (
-                                                            <div className="rounded-lg bg-blue-50 border border-blue-100 px-3 py-2">
-                                                              <p className="text-sm text-blue-900 leading-relaxed whitespace-pre-wrap">
-                                                                {question.suggested_answer}
-                                                              </p>
-                                                            </div>
-                                                          )}
-                                                        </div>
-
-                                                        <div>
-                                                          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                                                            Misconceptions targeted
-                                                          </label>
-
-                                                          {isPracticeEditing ? (
-                                                            <select
-                                                              multiple
-                                                              value={question.misconception_ids}
-                                                              onChange={(event) =>
-                                                                updatePracticeQuestion(
-                                                                  studentId,
-                                                                  questionIndex,
-                                                                  'misconception_ids',
-                                                                  Array.from(
-                                                                    event.target.selectedOptions,
-                                                                    (option) => option.value
-                                                                  )
-                                                                )
-                                                              }
-                                                              className="w-full min-h-24 text-xs border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                            >
-                                                              {studentConfirmedFindings.map((finding) => (
-                                                                <option key={finding.id} value={finding.id}>
-                                                                  {finding.label}
-                                                                </option>
-                                                              ))}
-                                                            </select>
-                                                          ) : (
-                                                            <div className="flex flex-wrap gap-1.5">
-                                                              {(question.misconception_ids || []).map((id) => {
-                                                                const finding = studentConfirmedFindings.find(
-                                                                  (item) => item.id === id
-                                                                );
-
-                                                                return (
-                                                                  <span
-                                                                    key={id}
-                                                                    className="text-xs bg-gray-100 text-gray-700 rounded-md px-2 py-1"
-                                                                  >
-                                                                    {finding?.label || 'Previously linked finding'}
-                                                                  </span>
-                                                                );
-                                                              })}
-                                                            </div>
-                                                          )}
-
-                                                          {isPracticeEditing && (
-                                                            <p className="text-xs text-gray-400 mt-1">
-                                                              Hold Ctrl (Windows) or Command (Mac) to select multiple findings.
-                                                            </p>
-                                                          )}
-                                                        </div>
-
-                                                        {questionIndex < (isPracticeEditing ? editor.questions : practice.questions || []).length - 1 && (
-                                                          <div className="border-b border-gray-100 pt-1" />
-                                                        )}
-                                                      </div>
-                                                    )
-                                                  )}
-
-                                                  {isPracticeEditing && (
-                                                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
-                                                      <button
-                                                        onClick={() => savePractice(studentId)}
-                                                        disabled={practiceIsBusy}
-                                                        className="text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg px-3 py-2"
-                                                      >
-                                                        {practiceIsBusy ? 'Saving…' : 'Save changes'}
-                                                      </button>
-
-                                                      <button
-                                                        onClick={() =>
-                                                          setPracticeEditing((prev) => ({
-                                                            ...prev,
-                                                            [studentId]: false,
-                                                          }))
-                                                        }
-                                                        disabled={practiceIsBusy}
-                                                        className="text-xs font-medium text-gray-600 hover:text-gray-900 px-2 py-2"
-                                                      >
-                                                        Cancel
-                                                      </button>
-                                                    </div>
-                                                  )}
-
-                                                  {practice.status === 'draft' && !isPracticeEditing && (
-                                                    <div className="pt-3 border-t border-gray-100">
-                                                      <p className="text-xs text-gray-500 mb-3">
-                                                        Review the questions, suggested answers and misconception
-                                                        coverage before approving this set.
-                                                      </p>
-
-                                                      <button
-                                                        onClick={() => approvePractice(studentId)}
-                                                        disabled={practiceIsBusy}
-                                                        className="text-xs font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 rounded-lg px-3 py-2"
-                                                      >
-                                                        {practiceIsBusy ? 'Approving…' : 'Approve practice set'}
-                                                      </button>
-                                                    </div>
-                                                  )}
-
-                                                  {practice.status === 'approved' && (
-                                                    <p className="text-xs text-green-700 pt-2 border-t border-gray-100">
-                                                      This practice set has been approved. Editing and regeneration are locked.
-                                                    </p>
-                                                  )}
-                                                </div>
-                                              </div>
-                                            )}
-                                          </section>
-                                        )}
 
                                         {isEditing && (
                                           <div className="mt-4 p-3 rounded-lg bg-blue-50 border border-blue-100">
