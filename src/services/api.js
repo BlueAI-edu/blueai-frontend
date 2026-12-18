@@ -153,6 +153,10 @@ export const teacherApi = {
   listDiagnosisRuns: (kind, submissionId) => client.get(`/teacher/diagnosis/submissions/${kind}/${submissionId}/runs`),
   retryDiagnosisRun: (runId) => client.post(`/teacher/diagnosis/runs/${runId}/retry`),
 
+  // Confirmed-finding analytics (P5)
+  getAssessmentDiagnosisSummary: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/summary`),
+  getClassDiagnosisSummary: (classId) => client.get(`/teacher/classes/${classId}/diagnosis/summary`),
+
   // Finding review (P4)
   getAssessmentFindings: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/findings`),
   getSubmissionFindings: (kind, submissionId) => client.get(`/teacher/diagnosis/submissions/${kind}/${submissionId}/findings`),
