@@ -308,6 +308,21 @@ export const bankAdminApi = {
   // report is never evidence that a question is reviewed or verified. A school admin always gets their own school.
   getCoverage: (params) => client.get('/admin/bank/coverage', { params }),
   getCoverageMarkdown: (params) => client.get('/admin/bank/coverage.md', { params, responseType: 'blob' }),
+  // QB-11: trials, calibration reports and gates. Platform admins only (the server answers 403 to anyone else).
+  // Nothing here sets trialled, calibrated or verified: closing a trial and generating reports write the evidence.
+  getTrials: () => client.get('/admin/bank/trials'),
+  createTrial: (data) => client.post('/admin/bank/trials', data),
+  getTrial: (trialId) => client.get(`/admin/bank/trials/${trialId}`),
+  approveTrial: (trialId, confirmation) => client.post(`/admin/bank/trials/${trialId}/approve`, { confirmation }),
+  closeTrial: (trialId) => client.post(`/admin/bank/trials/${trialId}/close`),
+  cancelTrial: (trialId, notes) => client.post(`/admin/bank/trials/${trialId}/cancel`, { notes }),
+  collectTrial: (trialId) => client.post(`/admin/bank/trials/${trialId}/collect`),
+  setTrialGrant: (trialId, data) => client.post(`/admin/bank/trials/${trialId}/grants`, data),
+  generateTrialReports: (trialId) => client.post(`/admin/bank/trials/${trialId}/reports`),
+  getCalibrationReport: (reportId) => client.get(`/admin/bank/calibration-reports/${reportId}`),
+  getCalibrationGates: () => client.get('/admin/bank/calibration-gates'),
+  approveCalibrationGates: (confirmation) => client.post('/admin/bank/calibration-gates/approve', { confirmation }),
+  withdrawCalibrationGates: (notes) => client.post('/admin/bank/calibration-gates/withdraw', { notes }),
 };
 
 // ─── Question bank: teachers (QB-03) ──────────────────────────────────────────
@@ -328,6 +343,18 @@ export const bankApi = {
     client.get(`/bank/assets/${versionId}/${figureId}`, { responseType: 'blob' }),
   reportProblem: (versionId, data) => client.post(`/bank/versions/${versionId}/reports`, data),
   getMyReports: () => client.get('/bank/reports/mine'),
+};
+
+// ─── Question bank: trial marking (QB-11) ─────────────────────────────────────
+// Teachers with a marker or adjudicator grant. Without one, queues are empty and grants is [].
+// Marker items never include the AI mark; adjudication items include both marks.
+
+export const bankTrialApi = {
+  getMe: () => client.get('/bank/trials/me'),
+  getMarkingQueue: (params) => client.get('/bank/trials/marking/queue', { params }),
+  mark: (responseId, data) => client.post(`/bank/trials/responses/${responseId}/mark`, data),
+  getAdjudicationQueue: (params) => client.get('/bank/trials/adjudication/queue', { params }),
+  adjudicate: (responseId, data) => client.post(`/bank/trials/responses/${responseId}/adjudicate`, data),
 };
 
 // ─── Question bank: expert review (QB-03) ─────────────────────────────────────

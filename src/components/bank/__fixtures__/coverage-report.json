@@ -1,6 +1,6 @@
 {
   "header": {
-    "report_version": "1.0.0",
+    "report_version": "1.1.0",
     "generated_at": "2026-12-18T00:00:00Z",
     "source": "database",
     "scope_key": "shared",
@@ -113,6 +113,26 @@
           "checker_version": "1.2.0"
         }
       ]
+    },
+    "calibration": {
+      "calibrated": {
+        "questions": 0,
+        "question_ids": []
+      },
+      "calibration_stale": {
+        "questions": 1,
+        "question_ids": [
+          "PHY-0003"
+        ]
+      },
+      "calibration_failed": {
+        "questions": 0,
+        "question_ids": []
+      },
+      "trialled": {
+        "questions": 0,
+        "question_ids": []
+      }
     }
   },
   "ao": {
@@ -644,6 +664,7 @@
         "trial_records": 0,
         "calibration_records": 0,
         "empirical_facility": null,
+        "empirical": null,
         "facility_note": "No trial data. Empirical facility comes from trial evidence (QB-11); it is never estimated here."
       },
       {
@@ -654,8 +675,40 @@
         "demand_source": "author estimate",
         "trial_records": 0,
         "calibration_records": 0,
-        "empirical_facility": null,
-        "facility_note": "No trial data. Empirical facility comes from trial evidence (QB-11); it is never estimated here."
+        "empirical_facility": 0.5,
+        "empirical": {
+          "report_id": "rep-1",
+          "generated_at": "2026-12-01T10:00:00+00:00",
+          "outcome": "pass",
+          "marker_current": true,
+          "parts": [
+            {
+              "part_label": "a",
+              "max_marks": 2,
+              "n": 34,
+              "facility": 0.6176,
+              "distribution": {
+                "0": 6,
+                "1": 14,
+                "2": 14
+              }
+            },
+            {
+              "part_label": "b",
+              "max_marks": 3,
+              "n": 31,
+              "facility": 0.4194,
+              "distribution": {
+                "0": 8,
+                "1": 9,
+                "2": 8,
+                "3": 6
+              }
+            }
+          ],
+          "question_facility": 0.5
+        },
+        "facility_note": "From the calibration report of 2026-12-01 (outcome pass, current marker); teacher reference marks, at least 31 answers per part. Estimated demand is unchanged."
       },
       {
         "question_id": "PHY-0003",
@@ -666,6 +719,7 @@
         "trial_records": 1,
         "calibration_records": 0,
         "empirical_facility": null,
+        "empirical": null,
         "facility_note": "No trial data. Empirical facility comes from trial evidence (QB-11); it is never estimated here."
       }
     ]
@@ -788,6 +842,17 @@
       "basis": "coverage rule",
       "items": [
         "PHY-0001",
+        "PHY-0003"
+      ]
+    },
+    {
+      "code": "CALIBRATION_STALE",
+      "area": "Calibration",
+      "measure": "questions calibrated with an earlier marker",
+      "value": 1,
+      "target_or_threshold": 0,
+      "basis": "current marker",
+      "items": [
         "PHY-0003"
       ]
     },

@@ -53,6 +53,11 @@ const BankReviewDetailPage = lazy(() => import('./pages/BankReviewDetailPage').t
 // Question bank originality and publication (QB-04)
 const BankOriginalityPage = lazy(() => import('./pages/BankOriginalityPage').then(m => ({ default: m.BankOriginalityPage })));
 const BankCoveragePage = lazy(() => import('./pages/BankCoveragePage').then(m => ({ default: m.BankCoveragePage })));
+// Question bank trials and calibration (QB-11)
+const BankTrialsPage = lazy(() => import('./pages/BankTrialsPage').then(m => ({ default: m.BankTrialsPage })));
+const BankTrialDetailPage = lazy(() => import('./pages/BankTrialDetailPage').then(m => ({ default: m.BankTrialDetailPage })));
+const TrialMarkingPage = lazy(() => import('./pages/TrialMarkingPage').then(m => ({ default: m.TrialMarkingPage })));
+const TrialAdjudicationPage = lazy(() => import('./pages/TrialMarkingPage').then(m => ({ default: m.TrialAdjudicationPage })));
 
 const ProtectedRoute = lazy(() => import('./components/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
 
@@ -118,6 +123,11 @@ function App() {
         <Route path="/bank/review/:versionId" element={<LazyProtectedRoute roles={['teacher', 'school_admin', 'admin']}>{(user) => <BankReviewDetailPage user={user} />}</LazyProtectedRoute>} />
         <Route path="/admin/bank/coverage" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <BankCoveragePage user={user} />}</LazyProtectedRoute>} />
         <Route path="/admin/bank/originality/:versionId" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <BankOriginalityPage user={user} />}</LazyProtectedRoute>} />
+        {/* QB-11: trials are platform-admin only; trial marking needs a marker or adjudicator grant (the server decides). */}
+        <Route path="/admin/bank/trials" element={<LazyProtectedRoute adminOnly={true}>{(user) => <BankTrialsPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/admin/bank/trials/:trialId" element={<LazyProtectedRoute adminOnly={true}>{(user) => <BankTrialDetailPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/bank/trials/marking" element={<LazyProtectedRoute roles={['teacher', 'admin']}>{(user) => <TrialMarkingPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/bank/trials/adjudication" element={<LazyProtectedRoute roles={['teacher', 'admin']}>{(user) => <TrialAdjudicationPage user={user} />}</LazyProtectedRoute>} />
 
         <Route path="/admin/dashboard" element={<LazyProtectedRoute adminOnly={true}>{(user) => <AdminDashboard user={user} />}</LazyProtectedRoute>} />
         <Route path="/school-admin" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <SchoolAdminPage user={user} />}</LazyProtectedRoute>} />

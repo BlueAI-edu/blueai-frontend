@@ -154,6 +154,12 @@ export function CoverageReport({ report }) {
               Workflow: {Object.entries(s.workflow).map(([w, n]) => `${w} ${n}`).join(', ')}. Cannot be assigned as they stand: {s.assignment_blocked.questions} questions ({s.assignment_blocked.marks} marks).
               {' '}Last checked by an older checker than {s.stale_check.current_checker}: {s.stale_check.count}.
             </p>
+            {s.calibration && (
+              <p className="text-sm text-gray-700" data-testid="coverage-calibration">
+                Trials: {s.calibration.trialled.questions} trialled, {s.calibration.calibrated.questions} calibrated,{' '}
+                {s.calibration.calibration_stale.questions} calibrated with an earlier marker, {s.calibration.calibration_failed.questions} failed calibration.
+              </p>
+            )}
           </>
         ) : <p className="text-sm text-gray-700">{s.reason}</p>}
         <p className="text-sm text-gray-500" data-testid="coverage-source-says">
@@ -265,9 +271,12 @@ export function CoverageReport({ report }) {
 
       <Section id="facility" title="Estimated demand and empirical facility" note={report.demand_facility.note}>
         <Fold summary="Every question" testId="coverage-facility">
-          <Table numeric={[3, 4]} headers={['Question', 'Estimated demand (marks by band)', 'Demand source', 'Trial records', 'Calibration records', 'Empirical facility']}
+          <Table numeric={[3, 4]} headers={['Question', 'Estimated demand (marks by band)', 'Demand source', 'Trial records', 'Calibration records', 'Empirical facility', 'Per part (n)']}
                  rows={report.demand_facility.rows.map((x) => [x.question_id, Object.entries(x.estimated_demand).map(([b, n]) => `${b} ${n}`).join(', '),
-                   x.demand_source, x.trial_records, x.calibration_records, x.empirical_facility ?? 'No trial data'])} />
+                   x.demand_source, x.trial_records, x.calibration_records,
+                   x.empirical_facility === null || x.empirical_facility === undefined ? 'No trial data'
+                     : <span title={x.facility_note}>{`${Math.round(x.empirical_facility * 1000) / 10}%`}{x.empirical && !x.empirical.marker_current ? ' (earlier marker)' : ''}</span>,
+                   x.empirical ? x.empirical.parts.map((p) => `(${p.part_label}) ${p.facility === null || p.facility === undefined ? '–' : `${Math.round(p.facility * 1000) / 10}%`} n ${p.n}`).join('; ') : ''])} />
         </Fold>
       </Section>
     </div>

@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BankBadges } from '@/components/bank/BankBadges';
 import { BankQuestionView } from '@/components/bank/BankQuestionView';
 import { DeclarationList, PublicationGate, SimilarityResults } from '@/components/bank/Originality';
+import { FacilityPanel } from '@/components/bank/Trials';
 import { bankReviewApi } from '@/services/api';
 import { handleApiError, showSuccess } from '@/lib/handle-error';
 import { bankLabel } from '@/pages/BankReviewQueuePage';
@@ -231,7 +232,7 @@ export function BankReviewDetailPage({ user }) {
             <p className="text-sm text-gray-600">{bankLabel(version.scope_key)}{version.change_note ? ` · Change: ${version.change_note}` : ''}</p>
             {lifecycle.source_claim_note && <p className="mt-1 text-sm text-gray-600" data-testid="source-claim-note">{lifecycle.source_claim_note}</p>}
           </div>
-          <BankBadges badges={lifecycle.badges} workflow={lifecycle.workflow} />
+          <BankBadges badges={lifecycle.badges} workflow={lifecycle.workflow} workflowLabel={lifecycle.workflow_label} />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-5">
@@ -245,6 +246,16 @@ export function BankReviewDetailPage({ user }) {
                 <TabsContent value="student"><BankQuestionView question={detail.question} versionId={version.id} /></TabsContent>
                 <TabsContent value="scheme"><BankQuestionView question={detail.question} versionId={version.id} showScheme /></TabsContent>
               </Tabs>
+            </Section>
+            <Section title="Trial facility" testId="facility">
+              {lifecycle.calibration_failed && (
+                <p className="mb-2 rounded bg-amber-50 p-2 text-sm text-amber-900" data-testid="calibration-failed">
+                  BlueAI’s marking of part{lifecycle.calibration_failed.failed_parts.length === 1 ? '' : 's'}{' '}
+                  {lifecycle.calibration_failed.failed_parts.map((x) => `(${x})`).join(', ')} did not meet the calibration gates
+                  ({lifecycle.calibration_failed.recorded_on}). A revised version needs its own trial.
+                </p>
+              )}
+              <FacilityPanel facility={detail.facility} />
             </Section>
             {detail.change_from_previous && (
               <Section title={`What changed since version ${detail.change_from_previous.from_version_seq}`}>

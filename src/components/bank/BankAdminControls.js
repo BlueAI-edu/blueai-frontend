@@ -171,6 +171,7 @@ export function BankAdminControls() {
         <h3 className="text-xl font-semibold text-gray-900">Review and pilots</h3>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate('/admin/bank/coverage')}>Coverage report</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate('/admin/bank/trials')} data-testid="open-trials">Trials and calibration</Button>
           <Button variant="outline" size="sm" onClick={() => navigate('/bank/review')}>Open the review queue</Button>
         </div>
       </div>

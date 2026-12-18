@@ -21,6 +21,7 @@ export const BADGE_STYLES = {
   expert_reviewed: 'border-blue-300 bg-blue-50 text-blue-800',
   trialled: 'border-teal-300 bg-teal-50 text-teal-800',
   calibrated: 'border-indigo-300 bg-indigo-50 text-indigo-800',
+  calibration_stale: 'border-dashed border-indigo-300 bg-white text-indigo-700',
   verified: 'border-green-400 bg-green-50 text-green-800',
 };
 
@@ -30,6 +31,7 @@ export const BADGE_LABELS = {
   expert_reviewed: 'Expert reviewed',
   trialled: 'Trialled',
   calibrated: 'Calibrated',
+  calibration_stale: 'Calibrated with an earlier marker',
   verified: 'Verified',
 };
 
@@ -70,9 +72,10 @@ function Chip({ className, tooltip, children, testId }) {
   );
 }
 
-export function BankBadges({ badges = [], workflow = null, pilotLabel = null, className }) {
+export function BankBadges({ badges = [], workflow = null, workflowLabel: serverLabel = null, pilotLabel = null, className }) {
   const items = (badges || []).map(normalise);
-  const workflowLabel = WORKFLOW_LABELS[workflow];
+  // QB-11: the server's label can be more specific ("Needs revision (calibration)"); it is used when it is given.
+  const workflowLabel = WORKFLOW_LABELS[workflow] ? (serverLabel || WORKFLOW_LABELS[workflow]) : null;
   if (!items.length && !workflowLabel && !pilotLabel) {
     return <span className="text-xs text-gray-400" data-testid="bank-badges-none">No trust badges</span>;
   }
