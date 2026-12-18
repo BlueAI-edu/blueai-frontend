@@ -39,7 +39,6 @@ const Figures = ({ items }) =>
       {items.map((f, i) => (
         <div key={i} className="max-w-full">
           <DiagramRenderer diagram={f} />
-          {f.type === 'image' && f.caption && <p className="text-xs text-gray-500 mt-1">{f.caption}</p>}
           {f.missing && <p className="text-xs text-red-600">This picture couldn't be read. Check the original file.</p>}
         </div>
       ))}
@@ -154,9 +153,9 @@ const ImportFromFile = ({ assessmentMode, subject, examBoard, onImport, onCancel
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3 text-sm">
-        <span className="px-3 py-1 rounded-full bg-gray-100">{questions.length} questions</span>
+        <span className="px-3 py-1 rounded-full bg-gray-100">{questions.length} {questions.length === 1 ? 'question' : 'questions'}</span>
         <span className="px-3 py-1 rounded-full bg-gray-100">{result.total_marks ?? questions.reduce((a, q) => a + marksOf(q), 0)} marks</span>
-        <span className="px-3 py-1 rounded-full bg-gray-100">{figureCount} figures</span>
+        <span className="px-3 py-1 rounded-full bg-gray-100">{figureCount} {figureCount === 1 ? 'figure' : 'figures'}</span>
         {result.pairing?.status === 'same_paper' && <span className="px-3 py-1 rounded-full bg-green-100 text-green-800">Mark scheme matches the paper</span>}
       </div>
 
