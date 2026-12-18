@@ -52,6 +52,7 @@ const BankReviewQueuePage = lazy(() => import('./pages/BankReviewQueuePage').the
 const BankReviewDetailPage = lazy(() => import('./pages/BankReviewDetailPage').then(m => ({ default: m.BankReviewDetailPage })));
 // Question bank originality and publication (QB-04)
 const BankOriginalityPage = lazy(() => import('./pages/BankOriginalityPage').then(m => ({ default: m.BankOriginalityPage })));
+const BankCoveragePage = lazy(() => import('./pages/BankCoveragePage').then(m => ({ default: m.BankCoveragePage })));
 
 const ProtectedRoute = lazy(() => import('./components/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
 
@@ -115,6 +116,7 @@ function App() {
         <Route path="/teacher/bank/:versionId" element={<LazyProtectedRoute>{(user) => <TeacherBankPreviewPage user={user} />}</LazyProtectedRoute>} />
         <Route path="/bank/review" element={<LazyProtectedRoute roles={['teacher', 'school_admin', 'admin']}>{(user) => <BankReviewQueuePage user={user} />}</LazyProtectedRoute>} />
         <Route path="/bank/review/:versionId" element={<LazyProtectedRoute roles={['teacher', 'school_admin', 'admin']}>{(user) => <BankReviewDetailPage user={user} />}</LazyProtectedRoute>} />
+        <Route path="/admin/bank/coverage" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <BankCoveragePage user={user} />}</LazyProtectedRoute>} />
         <Route path="/admin/bank/originality/:versionId" element={<LazyProtectedRoute roles={['school_admin', 'admin']}>{(user) => <BankOriginalityPage user={user} />}</LazyProtectedRoute>} />
 
         <Route path="/admin/dashboard" element={<LazyProtectedRoute adminOnly={true}>{(user) => <AdminDashboard user={user} />}</LazyProtectedRoute>} />

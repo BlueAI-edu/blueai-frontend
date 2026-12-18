@@ -304,6 +304,10 @@ export const bankAdminApi = {
   withdrawCorpus: (notes, params) => client.post('/admin/bank/corpus/withdraw', { notes }, { params }),
   ingestCorpus: (items) => client.post('/admin/bank/corpus/items', { items }),
   removeCorpusItems: (itemIds, notes, params) => client.post('/admin/bank/corpus/items/remove', { item_ids: itemIds, notes }, { params }),
+  // QB-10: coverage of one bank ({scope: 'shared'} or {scope: 'school', organisation_id}). Read-only; the
+  // report is never evidence that a question is reviewed or verified. A school admin always gets their own school.
+  getCoverage: (params) => client.get('/admin/bank/coverage', { params }),
+  getCoverageMarkdown: (params) => client.get('/admin/bank/coverage.md', { params, responseType: 'blob' }),
 };
 
 // ─── Question bank: teachers (QB-03) ──────────────────────────────────────────

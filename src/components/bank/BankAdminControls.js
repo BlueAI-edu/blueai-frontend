@@ -169,7 +169,10 @@ export function BankAdminControls() {
     <div className="mt-6 space-y-6 rounded-lg bg-white p-6 shadow" data-testid="bank-admin-controls">
       <div className="flex items-center justify-between">
         <h3 className="text-xl font-semibold text-gray-900">Review and pilots</h3>
-        <Button variant="outline" size="sm" onClick={() => navigate('/bank/review')}>Open the review queue</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate('/admin/bank/coverage')}>Coverage report</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate('/bank/review')}>Open the review queue</Button>
+        </div>
       </div>
       <Reviewers users={users} orgs={orgs} />
       <Pilots orgs={orgs} />

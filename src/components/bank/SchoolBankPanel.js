@@ -122,11 +122,19 @@ function SchoolReviewers() {
   );
 }
 
+function CoverageLink() {
+  const navigate = useNavigate();
+  return <Button variant="outline" size="sm" onClick={() => navigate('/admin/bank/coverage')}>Coverage report</Button>;
+}
+
 export function SchoolBankPanel({ user }) {
   return (
     <div className="space-y-6" data-testid="school-bank-panel">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Your school’s question bank</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-gray-900">Your school’s question bank</h2>
+          <CoverageLink />
+        </div>
         <p className="mt-1 max-w-3xl text-sm text-gray-500">
           Questions here are private to your school. Licensed material you upload stays here and never enters the shared BlueAI bank.
         </p>
