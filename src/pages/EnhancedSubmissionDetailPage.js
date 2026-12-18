@@ -11,6 +11,7 @@ import { API } from '@/config';
 import { handleApiError, showSuccess } from '@/lib/handle-error';
 import { useAsync } from '@/hooks/use-async';
 import BackButton from '@/components/BackButton';
+import FindingsReview from '@/components/analytics/FindingsReview';
 
 // Feedback fields (www / next_steps / overall_feedback) may come back from the
 // backend as an array of bullet points or a legacy plain string — normalise
@@ -79,7 +80,6 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
   const [overallFeedback, setOverallFeedback] = useState('');
   // #407 formative report: next-step tasks and misconceptions, reviewed before release
   const [nextStepTasks, setNextStepTasks] = useState([]);
-  const [misconceptions, setMisconceptions] = useState([]);
   const isFormativeReport = data?.assessment?.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE';
   // Manual diagram/graph marking progress: keys the teacher has entered a mark
   // for this session (drives the red→green outlines and the jump panel)
@@ -100,7 +100,6 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
         setEbi(toDisplayText(response.data.attempt.next_steps));
         setOverallFeedback(toDisplayText(response.data.attempt.overall_feedback));
         setNextStepTasks(response.data.attempt.next_step_targets || []);
-        setMisconceptions(response.data.attempt.misconceptions_to_fix || []);
 
         // Initialize question scores if available
         const scores =
@@ -156,7 +155,6 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
         ...(isFormativeReport
           ? {
               next_step_targets: nextStepTasks.map((t) => t.trim()).filter(Boolean),
-              misconceptions_to_fix: misconceptions.filter((m) => m.student_wrote?.trim() && m.correction?.trim()),
             } : {}),
       };
 
@@ -633,6 +631,12 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
           })}
         </div>
         
+        <FindingsReview
+          kind={data.submission_type === 'ocr' ? 'ocr_submission' : 'attempt'}
+          submissionId={attemptId}
+          refreshKey={data}
+        />
+
         {/* AI Marking Review */}
         <div className="bg-white rounded-lg shadow mb-6 overflow-hidden">
           <div className="flex items-center justify-between p-4">
@@ -815,8 +819,6 @@ export const EnhancedSubmissionDetailPage = ({ user }) => {
               <FormativeNextStepsEditor
                 tasks={nextStepTasks}
                 onTasksChange={setNextStepTasks}
-                misconceptions={misconceptions}
-                onMisconceptionsChange={setMisconceptions}
               />
             </div>
           )}
