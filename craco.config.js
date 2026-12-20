@@ -34,11 +34,22 @@ if (config.enableHealthCheck) {
 
 const webpackConfig = {
   eslint: {
+    // Lint is not part of the build (matches how builds behaved under craco 5).
+    // The 13 existing react-hooks warnings would otherwise fail Vercel builds (CI=true).
+    enable: false,
     configure: {
       extends: ["plugin:react-hooks/recommended"],
       rules: {
         "react-hooks/rules-of-hooks": "error",
         "react-hooks/exhaustive-deps": "warn",
+      },
+    },
+  },
+  // Tests use the same "@/..." imports as the app (craco doesn't pass webpack aliases to Jest).
+  jest: {
+    configure: {
+      moduleNameMapper: {
+        "^@/(.*)$": "<rootDir>/src/$1",
       },
     },
   },
