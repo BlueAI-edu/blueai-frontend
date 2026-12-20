@@ -145,6 +145,13 @@ export const teacherApi = {
   confirmMisconception: (id) => client.post(`/misconceptions/${id}/confirm`),
   dismissMisconception: (id) => client.post(`/misconceptions/${id}/dismiss`),
   correctMisconception: (id, data) => client.put(`/misconceptions/${id}`, data),
+
+  // Diagnosis engine (P3): runs, status, retry, backfill
+  getDiagnosisStatus: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/status`),
+  startDiagnosisBackfill: (assessmentId) => client.post(`/teacher/assessments/${assessmentId}/diagnosis/backfill`),
+  getDiagnosisRun: (runId) => client.get(`/teacher/diagnosis/runs/${runId}`),
+  listDiagnosisRuns: (kind, submissionId) => client.get(`/teacher/diagnosis/submissions/${kind}/${submissionId}/runs`),
+  retryDiagnosisRun: (runId) => client.post(`/teacher/diagnosis/runs/${runId}/retry`),
   
   // Usage
   getUsage: () => client.get('/teacher/usage'),
