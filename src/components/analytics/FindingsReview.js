@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { teacherApi } from '@/services/api';
 import { getApiErrorMessage } from '@/lib/handle-error';
+import FollowUpPracticePanel from './FollowUpPracticePanel';
 
 const STALE_TEXT = {
   answer_changed: 'The answer changed.',
@@ -97,16 +98,27 @@ const groupByStudent = ({ findings, suggestions }) => {
   const groups = {};
   const groupFor = (item) => {
     const { kind, id } = item.submission_ref;
-    groups[`${kind}:${id}`] = groups[`${kind}:${id}`] || {
-      key: `${kind}:${id}`,
-      name: item.student_name || 'Unnamed student',
-      type: kind === 'ocr_submission' ? 'Paper script' : 'Online answer',
-      findings: [],
-      suggestions: [],
-    };
-    return groups[`${kind}:${id}`];
+    // Suggestions carry no student_id, so they stay grouped by submission.
+    const key = item.student_id ? `student:${item.student_id}` : `${kind}:${id}`;
+    const type = kind === 'ocr_submission' ? 'Paper script' : 'Online answer';
+    if (!groups[key]) {
+      groups[key] = {
+        key,
+        name: item.student_name || 'Unnamed student',
+        types: new Set(),
+        findings: [],
+        suggestions: [],
+      };
+    }
+    groups[key].types.add(type);
+    return groups[key];
   };
-  findings.forEach((f) => groupFor(f).findings.push(f));
+  findings.forEach((f) => {
+    const g = groupFor(f);
+    g.findings.push(f);
+    if (!g.studentId && f.student_id) g.studentId = f.student_id;
+    if (!g.assessmentId && f.assessment_id) g.assessmentId = f.assessment_id;
+  });
   suggestions.forEach((s) => groupFor(s).suggestions.push(s));
   return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
 };
@@ -175,7 +187,7 @@ const FindingsReview = ({ assessmentId, kind, submissionId, refreshKey }) => {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-gray-900 truncate">{g.name}</p>
                 <p className="text-xs text-gray-500">
-                  {g.type} · {g.findings.length} finding{g.findings.length === 1 ? '' : 's'}
+                  {[...g.types].join(' + ')} · {g.findings.length} finding{g.findings.length === 1 ? '' : 's'}
                   {g.suggestions.length > 0 && ` · ${g.suggestions.length} possible new`}
                 </p>
               </div>
@@ -233,6 +245,9 @@ const FindingsReview = ({ assessmentId, kind, submissionId, refreshKey }) => {
                 </li>
               ))}
             </ul>
+            {isOpen && g.studentId && g.assessmentId && (
+              <FollowUpPracticePanel assessmentId={g.assessmentId} studentId={g.studentId} />
+            )}
           </section>
         );
       })}
