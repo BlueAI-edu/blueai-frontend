@@ -79,7 +79,7 @@ export function TermsOfServicePage() {
             <p className="mt-2 text-sm">
               You are responsible for keeping your login credentials secure and for all activity that
               occurs under your account. Notify us immediately at{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>{' '}
+              <a href="mailto:support@blueai.education" className="text-blue-600 hover:underline">support@blueai.education</a>{' '}
               if you suspect unauthorised access.
             </p>
             <p className="mt-2 text-sm">
@@ -168,7 +168,7 @@ export function TermsOfServicePage() {
               (the school or organisation) are the data controller, and BlueAI is the data processor.
               A Data Processing Agreement (DPA) is available on request and is required for UK GDPR
               compliance. Contact us at{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>{' '}
+              <a href="mailto:support@blueai.education" className="text-blue-600 hover:underline">support@blueai.education</a>{' '}
               to request a DPA before processing student data.
             </p>
           </section>
@@ -226,7 +226,7 @@ export function TermsOfServicePage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">13. Contact</h2>
             <p className="text-sm">
               Questions about these Terms should be directed to{' '}
-              <a href="mailto:hello@blueai.app" className="text-blue-600 hover:underline">hello@blueai.app</a>.
+              <a href="mailto:support@blueai.education" className="text-blue-600 hover:underline">support@blueai.education</a>.
             </p>
           </section>
 
@@ -237,7 +237,7 @@ export function TermsOfServicePage() {
         <div className="max-w-3xl mx-auto px-6 flex flex-wrap gap-4 text-sm text-gray-500">
           <span>© {new Date().getFullYear()} BlueAI. All rights reserved.</span>
           <button onClick={() => navigate('/privacy')} className="hover:text-gray-800">Privacy Policy</button>
-          <a href="mailto:hello@blueai.app" className="hover:text-gray-800">hello@blueai.app</a>
+          <a href="mailto:support@blueai.education" className="hover:text-gray-800">support@blueai.education</a>
         </div>
       </footer>
     </div>
