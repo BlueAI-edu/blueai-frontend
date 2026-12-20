@@ -331,6 +331,15 @@ export default function OCRReviewPage({ user }) {
     }
   };
 
+  const refreshStatus = async () => {
+    try {
+      const r = await fetch(`${API_URL}/api/ocr/submissions/${submissionId}`, { credentials: "include" });
+      if (r.ok) setSubmission((await r.json()).submission);
+    } catch {
+      /* the next page load shows the real status */
+    }
+  };
+
   // Takes an options object, NOT a bare boolean: when used directly as an
   // onClick handler React passes the click event as the first argument, which
   // used to be read as a truthy `keepBusy` and left the spinner stuck forever.
@@ -373,7 +382,13 @@ export default function OCRReviewPage({ user }) {
       if (Array.isArray(data.response_blocks)) {
         setResponseBlocks(data.response_blocks);
       }
-      if (!keepBusy) {
+      if (["marked_draft", "finalized"].includes(submission.status)) {
+        await refreshStatus();
+        toast({
+          title: "Saved",
+          description: "Page saved. This script needs marking again, and marks you adjusted will be replaced.",
+        });
+      } else if (!keepBusy) {
         toast({ title: "Saved", description: "Page saved and approved." });
       }
       return true;
@@ -485,6 +500,7 @@ export default function OCRReviewPage({ user }) {
       setPages(updatedPages);
       setResponseBlocks(data.response_blocks || []);
       setEditedText(getPageAnswerText(data.page));
+      await refreshStatus();
 
       const found = data.responses_found ?? 0;
       toast({
