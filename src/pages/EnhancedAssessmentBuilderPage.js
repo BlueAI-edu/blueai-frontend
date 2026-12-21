@@ -3,6 +3,7 @@ import ScoreVisibilityField from '@/components/EnhancedAssessmentBuilder/ScoreVi
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { getApiErrorMessage } from '@/lib/handle-error';
 import { useAsync } from '@/hooks/use-async';
+import { stepLabel, stepNumber, totalSteps } from '@/lib/builder-steps';
 import { LoadingSpinner } from '@/components/common';
 import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
@@ -649,11 +650,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                 {isEdit ? 'Edit Assessment' : 'Create New Assessment'}
               </h1>
               <p className="text-sm text-gray-600">
-                {assessmentData.assessmentMode === OCR_GCSE_MODE && currentStep === 3
-                  ? ocrReviewState === 'uploading' ? 'Step 3 of 4 — Upload'
-                    : ocrReviewState === 'reviewing' ? 'Step 4 of 4 — Review Extraction'
-                    : 'Step 4 of 4 — Edit Questions'
-                  : `Step ${currentStep} of 3`}
+                {stepLabel(assessmentData.assessmentMode, currentStep, ocrReviewState)}
               </p>
             </div>
             <button
@@ -665,20 +662,12 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
           </div>
 
           <div className="mt-4 flex gap-2">
-            {assessmentData.assessmentMode === OCR_GCSE_MODE ? (
-              <>
-                <div className={`flex-1 h-1 rounded ${currentStep >= 1 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-                <div className={`flex-1 h-1 rounded ${currentStep >= 2 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-                <div className={`flex-1 h-1 rounded ${currentStep >= 3 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-                <div className={`flex-1 h-1 rounded ${ocrReviewState !== 'uploading' ? 'bg-blue-600' : 'bg-gray-200'}`} />
-              </>
-            ) : (
-              <>
-                <div className={`flex-1 h-1 rounded ${currentStep >= 1 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-                <div className={`flex-1 h-1 rounded ${currentStep >= 2 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-                <div className={`flex-1 h-1 rounded ${currentStep >= 3 ? 'bg-blue-600' : 'bg-gray-200'}`} />
-              </>
-            )}
+            {Array.from({ length: totalSteps(assessmentData.assessmentMode) }, (_, i) => (
+              <div
+                key={i}
+                className={`flex-1 h-1 rounded ${stepNumber(assessmentData.assessmentMode, currentStep, ocrReviewState) > i ? 'bg-blue-600' : 'bg-gray-200'}`}
+              />
+            ))}
           </div>
         </div>
       </div>

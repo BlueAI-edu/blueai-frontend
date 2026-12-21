@@ -25,6 +25,10 @@ All of them append through one function, `appendQuestions`, which numbers the ne
 
 A tile only shows when its handler is passed and `isSourceAvailable(source, mode)` allows it. Today the bank is hidden in GCSE Structured, because bank questions lose their parts until backend #393 lands. To add a source: add it to `SOURCES` in `QuestionSourcePicker.js`, pass its handler from the page, and append through `appendQuestions`.
 
+## Step counter (#181)
+
+Step counting lives in `src/lib/builder-steps.js`. The past-paper route has four steps (type, details, upload, review/edit) and every other route three. The header text and the progress bar both use it, so they always agree. Tests: `src/lib/builder-steps.test.js`.
+
 ## Upload a file
 
 `ImportFromFile.js` posts the file to `POST /api/teacher/imports/extract` (`teacherApi.importExtract`), shows every question with all its figures, mark scheme and warnings, and adds only the questions the teacher approves. They're stamped `review: { status: 'approved', approvedAt }`.
