@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import LaTeXRenderer from '../components/LaTeXRenderer';
-import DiagramRenderer from '../components/DiagramRenderer';
+import FigureList from '../components/FigureList';
+import { getFigures, getPartFigures } from '@/lib/figures';
 import DrawableCanvas, { requiresDrawing } from '../components/DrawableCanvas';
 import MultiSelectInput from '../components/MultiSelectInput';
 import TextAnswerInput from '../components/TextAnswerInput';
@@ -557,9 +558,7 @@ export const EnhancedAttemptPage = () => {
               <LaTeXRenderer text={currentQuestion.questionBody || ''} />
             </div>
 
-            {currentQuestion.stimulusBlock && (
-              <DiagramRenderer diagram={currentQuestion.stimulusBlock} className="mt-2" />
-            )}
+            <FigureList figures={getFigures(currentQuestion)} className="mt-2" />
 
             {isBankCopy && bankStemFigureIds.map((id) => (
               <BankFigure key={`${currentQuestion.questionNumber}-${id}`} figureId={id} figure={bankFigures[id]}
@@ -652,9 +651,7 @@ export const EnhancedAttemptPage = () => {
                           <div className="prose max-w-none">
                             <LaTeXRenderer text={part.partPrompt || ''} />
                           </div>
-                          {part.partStimulus && (
-                            <DiagramRenderer diagram={part.partStimulus} className="mt-2" />
-                          )}
+                          <FigureList figures={getPartFigures(part)} className="mt-2" />
                         </div>
                       </div>
                       <div className="mt-3">

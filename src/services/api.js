@@ -39,6 +39,11 @@ export const teacherApi = {
   updateAssessmentQuestions: (id, data) => client.put(`/teacher/assessments/${id}/questions`, data),
   confirmOcr: (id) => client.post(`/teacher/assessments/${id}/confirm-ocr`),
   unlockOcr: (id) => client.post(`/teacher/assessments/${id}/unlock-ocr`),
+  // One upload for every assessment type (#360): Word or PDF in, questions for review out. Nothing is saved.
+  importExtract: (formData) =>
+    client.post('/teacher/imports/extract', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
   extractPastPaper: (formData) =>
     client.post('/teacher/assessments/extract-past-paper', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

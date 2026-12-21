@@ -17,6 +17,12 @@ const QuestionBankPicker = lazy(() => import('../components/EnhancedAssessmentBu
 const BankQuestionPanel = lazy(() => import('../components/bank/BankQuestionPanel'));
 const OCRExtractionReview = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRExtractionReview'));
 const OCRUploadStep = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRUploadStep'));
+const QuestionSourcePicker = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionSourcePicker'));
+const ImportFromFile = lazy(() => import('../components/EnhancedAssessmentBuilder/ImportFromFile'));
+
+// Upload as a question source (#360) needs the backend import endpoint (backend #99).
+// Off until that's deployed: set REACT_APP_IMPORTS_ENABLED=true to switch it on.
+const IMPORTS_ENABLED = process.env.REACT_APP_IMPORTS_ENABLED === 'true';
 
 export const SUBJECT_GROUPS = [
   {
@@ -121,6 +127,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
   // QB-08: the curated BlueAI bank (not the teacher's saved questions above).
   const [showBlueaiBank, setShowBlueaiBank] = useState(false);
   const [markTarget, setMarkTarget] = useState('');
+  const [showImport, setShowImport] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState(0);
   const [extractStuck, setExtractStuck] = useState(false);
@@ -413,6 +420,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
   }, []);
 
   const handleAIBulkGenerate = useCallback((questions) => {
+  // Every source (AI, bank, file upload) adds questions the same way: appended
+  // after the existing ones and numbered on from them, so one assessment can mix sources.
+  const appendQuestions = useCallback((questions) => {
     setAssessmentData(prev => {
       const numbered = assignMissingRefs(
         questions,
@@ -423,22 +433,23 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
       }));
       return { ...prev, questions: [...prev.questions, ...numbered] };
     });
-    setShowAIBulk(false);
   }, []);
 
+  const handleAIBulkGenerate = useCallback((questions) => {
+    appendQuestions(questions);
+    setShowAIBulk(false);
+  }, [appendQuestions]);
+
+  const handleImportFromFile = useCallback((questions) => {
+    appendQuestions(questions);
+    setShowImport(false);
+    showNotification(`${questions.length} question${questions.length !== 1 ? 's' : ''} added from your file`, 'success');
+  }, [appendQuestions]);
+
   const handleAddFromBank = useCallback((questions) => {
-    setAssessmentData(prev => {
-      const numbered = assignMissingRefs(
-        questions,
-        collectLocalRefs(prev.questions)
-      ).map((q, i) => ({
-        ...q,
-        questionNumber: prev.questions.length + i + 1,
-      }));
-      return { ...prev, questions: [...prev.questions, ...numbered] };
-    });
+    appendQuestions(questions);
     setShowBankPicker(false);
-  }, []);
+  }, [appendQuestions]);
 
   // Pre-populate questions selected from the Question Bank page, once the
   // teacher reaches the question-review step (currentStep 3) with a fresh
@@ -1255,45 +1266,45 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                   </div>
                 ))}
 
-              <div className="flex gap-3">
-                <button
-                  onClick={addQuestion}
-                  disabled={assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE' && assessmentData.questions.length >= 10}
-                  className="flex-1 py-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 text-gray-600 hover:text-blue-600 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  + Add Question Manually
-                </button>
-                {assessmentData.assessmentMode !== OCR_GCSE_MODE && (
-                  <button
-                    onClick={() => setShowAIBulk(true)}
-                    className="flex-1 py-4 border-2 border-dashed border-purple-300 rounded-lg hover:border-purple-400 hover:bg-purple-50 text-purple-600 hover:text-purple-700 font-medium transition-colors"
-                  >
-                    🤖 Generate Questions with AI
-                  </button>
-                )}
-                {/* Bank questions have no parts[] — hidden for structured mode,
-                    same reasoning AIBulkGenerator uses to exclude GRAPH_PLOT there. */}
-                {assessmentData.assessmentMode !== OCR_GCSE_MODE &&
-                  assessmentData.assessmentMode !== 'EXAM_STRUCTURED_GCSE_STYLE' && (
-                  <button
-                    onClick={() => setShowBankPicker(true)}
-                    className="flex-1 py-4 border-2 border-dashed border-emerald-300 rounded-lg hover:border-emerald-400 hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
-                  >
-                    📚 My saved questions
-                  </button>
-                )}
-                {/* Formative accepts long-response questions only; bank questions are structured. */}
-                {(assessmentData.assessmentMode === 'EXAM_STRUCTURED_GCSE_STYLE' ||
-                  assessmentData.assessmentMode === 'SUMMATIVE_MULTI_QUESTION') && (
-                  <button
-                    onClick={() => setShowBlueaiBank(true)}
-                    className="flex-1 py-4 border-2 border-dashed border-blue-300 rounded-lg hover:border-blue-400 hover:bg-blue-50 text-blue-700 font-medium transition-colors"
-                  >
-                    BlueAI bank
-                  </button>
-                )}
-              </div>
+              {/* Where questions come from (#360): the same sources in every type, and teachers can mix them. */}
+              <Suspense fallback={<div className="p-4 text-center text-gray-500">Loading…</div>}>
+              <QuestionSourcePicker
+                assessmentMode={assessmentData.assessmentMode}
+                variant={assessmentData.questions.length === 0 ? 'start' : 'add'}
+                onWrite={addQuestion}
+                onUpload={IMPORTS_ENABLED && assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowImport(true) : undefined}
+                onGenerate={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowAIBulk(true) : undefined}
+                onBank={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowBankPicker(true) : undefined}
+                writeDisabledReason={
+                  assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE' && assessmentData.questions.length >= 10
+                    ? 'Formative assessments hold up to 10 questions'
+                    : undefined
+                }
+              />
+              </Suspense>
             </div>
+            )}
+
+            {showImport && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                  <div className="p-6">
+                    <div className="flex justify-between items-center mb-4">
+                      <h3 className="text-xl font-bold">Upload a file</h3>
+                      <button onClick={() => setShowImport(false)} className="text-gray-400 hover:text-gray-600" aria-label="Close">✕</button>
+                    </div>
+                    <Suspense fallback={<div className="p-4 text-center text-gray-500">Loading…</div>}>
+                      <ImportFromFile
+                        assessmentMode={assessmentData.assessmentMode}
+                        subject={assessmentData.subject}
+                        examBoard={assessmentData.examBoard}
+                        onImport={handleImportFromFile}
+                        onCancel={() => setShowImport(false)}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>
             )}
 
             {showBankPicker && (
