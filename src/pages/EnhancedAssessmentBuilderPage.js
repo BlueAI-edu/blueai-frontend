@@ -15,6 +15,11 @@ const QuestionBankPicker = lazy(() => import('../components/EnhancedAssessmentBu
 const OCRExtractionReview = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRExtractionReview'));
 const OCRUploadStep = lazy(() => import('../components/EnhancedAssessmentBuilder/OCRUploadStep'));
 const QuestionSourcePicker = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionSourcePicker'));
+const ImportFromFile = lazy(() => import('../components/EnhancedAssessmentBuilder/ImportFromFile'));
+
+// Upload as a question source (#360) needs the backend import endpoint (backend #99).
+// Off until that's deployed: set REACT_APP_IMPORTS_ENABLED=true to switch it on.
+const IMPORTS_ENABLED = process.env.REACT_APP_IMPORTS_ENABLED === 'true';
 
 export const SUBJECT_GROUPS = [
   {
@@ -116,6 +121,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
 
   const [showAIBulk, setShowAIBulk] = useState(false);
   const [showBankPicker, setShowBankPicker] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState(0);
   const [extractStuck, setExtractStuck] = useState(false);
@@ -390,7 +396,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
     });
   }, []);
 
-  const handleAIBulkGenerate = useCallback((questions) => {
+  // Every source (AI, bank, file upload) adds questions the same way: appended
+  // after the existing ones and numbered on from them, so one assessment can mix sources.
+  const appendQuestions = useCallback((questions) => {
     setAssessmentData(prev => {
       const numbered = assignMissingRefs(
         questions,
@@ -401,22 +409,23 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
       }));
       return { ...prev, questions: [...prev.questions, ...numbered] };
     });
-    setShowAIBulk(false);
   }, []);
 
+  const handleAIBulkGenerate = useCallback((questions) => {
+    appendQuestions(questions);
+    setShowAIBulk(false);
+  }, [appendQuestions]);
+
+  const handleImportFromFile = useCallback((questions) => {
+    appendQuestions(questions);
+    setShowImport(false);
+    showNotification(`${questions.length} question${questions.length !== 1 ? 's' : ''} added from your file`, 'success');
+  }, [appendQuestions]);
+
   const handleAddFromBank = useCallback((questions) => {
-    setAssessmentData(prev => {
-      const numbered = assignMissingRefs(
-        questions,
-        collectLocalRefs(prev.questions)
-      ).map((q, i) => ({
-        ...q,
-        questionNumber: prev.questions.length + i + 1,
-      }));
-      return { ...prev, questions: [...prev.questions, ...numbered] };
-    });
+    appendQuestions(questions);
     setShowBankPicker(false);
-  }, []);
+  }, [appendQuestions]);
 
   // Pre-populate questions selected from the Question Bank page, once the
   // teacher reaches the question-review step (currentStep 3) with a fresh
@@ -1226,6 +1235,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                 assessmentMode={assessmentData.assessmentMode}
                 variant={assessmentData.questions.length === 0 ? 'start' : 'add'}
                 onWrite={addQuestion}
+                onUpload={IMPORTS_ENABLED && assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowImport(true) : undefined}
                 onGenerate={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowAIBulk(true) : undefined}
                 onBank={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowBankPicker(true) : undefined}
                 writeDisabledReason={
@@ -1236,6 +1246,28 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
               />
               </Suspense>
             </div>
+            )}
+
+            {showImport && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                  <div className="p-6">
+                    <div className="flex justify-between items-center mb-4">
+                      <h3 className="text-xl font-bold">Upload a file</h3>
+                      <button onClick={() => setShowImport(false)} className="text-gray-400 hover:text-gray-600" aria-label="Close">✕</button>
+                    </div>
+                    <Suspense fallback={<div className="p-4 text-center text-gray-500">Loading…</div>}>
+                      <ImportFromFile
+                        assessmentMode={assessmentData.assessmentMode}
+                        subject={assessmentData.subject}
+                        examBoard={assessmentData.examBoard}
+                        onImport={handleImportFromFile}
+                        onCancel={() => setShowImport(false)}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>
             )}
 
             {showBankPicker && (
