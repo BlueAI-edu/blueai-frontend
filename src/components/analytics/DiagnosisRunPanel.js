@@ -7,6 +7,7 @@ const POLL_MS = 3000;
 const FAILURE_TEXT = {
   llm_error: 'The AI check failed for some questions.',
   work_limit: 'Some questions are still waiting and will continue automatically.',
+  busy_timeout: 'Another check was still running on this submission. Retry in a moment.',
   internal_error: 'Something went wrong while checking this submission.',
   answers_not_persisted: 'This script was marked before its answers were stored. Re-mark it to diagnose it.',
   not_marked: 'This submission is not marked yet.',
