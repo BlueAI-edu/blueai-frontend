@@ -37,6 +37,14 @@ A tile only shows when its handler is passed and `isSourceAvailable(source, mode
 
 A question can have several figures: `stimuli` on the question and `partStimuli` on each part. The single fields `stimulusBlock` and `partStimulus` always hold the first, for older code. Always go through `src/lib/figures.js` (`getFigures`, `getPartFigures`, `removeFigure`, `removePartFigure`, `addFigure`) so the list and the single field stay in step. Render with `src/components/FigureList.js`. (Figures helpers: PR #438.)
 
+## Leaving with unsaved work (#182)
+
+`useUnsavedChanges(snapshot, ready)` (`src/hooks/useUnsavedChanges.js`) compares what's on screen with what was loaded or last saved. The page passes the assessment details, questions and chosen classes; the assessment type is left out, because picking a type on step 1 isn't work worth warning about. In edit mode, `ready` stays false until the assessment has loaded.
+
+- **Close** with unsaved work opens `LeaveConfirmDialog.js`: *Save draft and leave*, *Leave without saving*, or *Stay* (also Escape). With nothing entered, Close leaves straight away.
+- **Refresh or closing the tab** with unsaved work triggers the browser's own "leave site?" warning.
+- After a successful save, `saveDraft` calls `markClean()`. `saveDraft({ thenLeave: true })` saves and then returns to the assessment list.
+
 ## Tests
 
 `npm test` (craco). The fix that makes it run is PR #436. Tests for this area:
@@ -44,3 +52,4 @@ A question can have several figures: `stimuli` on the question and `partStimuli`
 - `ImportFromFile.test.js`
 - `src/lib/figures.test.js`
 - `src/components/FigureList.test.js`
+- `src/hooks/useUnsavedChanges.test.js`, `LeaveConfirmDialog.test.js`, `src/pages/EnhancedAssessmentBuilderPage.close.test.js` (#182)
