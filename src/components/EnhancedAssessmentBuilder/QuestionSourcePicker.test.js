@@ -51,8 +51,17 @@ describe('AssessmentModeSelector', () => {
     expect(screen.queryByText(/1-5 structured questions/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Summative'));
     expect(onModeChange).toHaveBeenCalledWith('SUMMATIVE_MULTI_QUESTION');
-    fireEvent.click(screen.getByText('Import a full paper'));
+    fireEvent.click(screen.getByText(/Import a full paper/));
     expect(onModeChange).toHaveBeenCalledWith(PAST_PAPER_MODE);
+  });
+
+  test('#180: the past-paper shortcut starts that route when the page supports it', () => {
+    const onModeChange = jest.fn();
+    const onImportPaper = jest.fn();
+    render(<AssessmentModeSelector selectedMode="" onModeChange={onModeChange} onImportPaper={onImportPaper} />);
+    fireEvent.click(screen.getByText(/Import a full paper/));
+    expect(onImportPaper).toHaveBeenCalledTimes(1);
+    expect(onModeChange).not.toHaveBeenCalled();
   });
 
   test('marks the selected type', () => {

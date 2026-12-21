@@ -7,6 +7,10 @@ import React from 'react';
  * are shown later, when they matter. "Past Paper Upload" is no longer a fourth
  * card: a whole paper is a shortcut below the cards that opens the same
  * full-paper workflow as before (mode OCR_GENERATED_GCSE_PAST_PAPER).
+ *
+ * #180: the shortcut used to look like a link but only marked the route as
+ * selected, so teachers thought it was broken. With `onImportPaper` it starts
+ * the past-paper route straight away (the page moves on to its details step).
  */
 export const PAST_PAPER_MODE = 'OCR_GENERATED_GCSE_PAST_PAPER';
 
@@ -31,7 +35,7 @@ export const ASSESSMENT_TYPES = [
   },
 ];
 
-const AssessmentModeSelector = ({ selectedMode, onModeChange }) => {
+const AssessmentModeSelector = ({ selectedMode, onModeChange, onImportPaper }) => {
   const pastPaperSelected = selectedMode === PAST_PAPER_MODE;
 
   return (
@@ -76,11 +80,11 @@ const AssessmentModeSelector = ({ selectedMode, onModeChange }) => {
         <span className="text-gray-700">Have a whole past paper?</span>
         <button
           type="button"
-          onClick={() => onModeChange(PAST_PAPER_MODE)}
+          onClick={() => (onImportPaper ? onImportPaper() : onModeChange(PAST_PAPER_MODE))}
           aria-pressed={pastPaperSelected}
           className="font-medium text-blue-700 underline hover:text-blue-900"
         >
-          Import a full paper
+          Import a full paper →
         </button>
         {pastPaperSelected && <span className="text-orange-700">· Selected: question paper and mark scheme PDFs, reviewed page by page</span>}
       </div>
