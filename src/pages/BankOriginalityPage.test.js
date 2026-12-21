@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { bankAdminApi, bankReviewApi } from '@/services/api';
+import { adminApi, bankAdminApi, bankReviewApi } from '@/services/api';
 import { BankOriginalityPage } from './BankOriginalityPage';
 import { BankReviewDetailPage } from './BankReviewDetailPage';
 import { BankOriginalityPanel } from '@/components/bank/BankOriginalityPanel';
@@ -10,7 +10,7 @@ import { BankOriginalityPanel } from '@/components/bank/BankOriginalityPanel';
 jest.mock('@/components/Navbar', () => ({ Navbar: () => <nav data-testid="navbar" /> }));
 jest.mock('@/services/api', () => ({
   bankApi: { getAsset: jest.fn() },
-  adminApi: { getOrganisations: jest.fn(() => Promise.resolve({ data: { organisations: [] } })) },
+  adminApi: { getOrganisations: jest.fn() },
   bankAdminApi: {
     getOriginality: jest.fn(), declare: jest.fn(), withdrawDeclaration: jest.fn(), runSimilarity: jest.fn(), getAsset: jest.fn(),
     getPromotions: jest.fn(), requestPromotion: jest.fn(), decidePromotion: jest.fn(), listQuestions: jest.fn(),
@@ -43,7 +43,11 @@ const view = (over = {}) => ({
 const renderAt = (path, element, pattern) =>
   render(<MemoryRouter initialEntries={[path]}><Routes><Route path={pattern} element={element} /></Routes></MemoryRouter>);
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  // Set here, not in the jest.mock factory: CRA's Jest preset (resetMocks) clears factory implementations.
+  adminApi.getOrganisations.mockResolvedValue({ data: { organisations: [] } });
+});
 
 describe('Originality page', () => {
   test('shows the hold, every gate reason, the file’s claims and the origin note', async () => {

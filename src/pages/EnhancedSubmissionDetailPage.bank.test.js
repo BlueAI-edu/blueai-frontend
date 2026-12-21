@@ -14,6 +14,7 @@ jest.mock('mathlive', () => ({}));
 jest.mock('jsxgraph', () => ({}));
 jest.mock('@/components/Navbar', () => ({ Navbar: () => null }));
 jest.mock('@/components/ScoreReleasePanel', () => ({ ScoreReleasePanel: () => null }));  // main #407; loads services/api
+jest.mock('@/components/analytics/FindingsReview', () => ({ __esModule: true, default: () => null }));  // main's diagnosis review; loads services/api
 
 const ok = { status: 'supported' };
 const data = {

@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { bankAdminApi } from '@/services/api';
+import { adminApi, bankAdminApi } from '@/services/api';
 import { CorpusPanel } from './CorpusPanel';
 import { SchoolBankPanel } from './SchoolBankPanel';
 import { SchoolAdminPage } from '@/pages/SchoolAdminPage';
@@ -11,7 +11,7 @@ jest.mock('@/components/EntraConnectorPanel', () => ({ EntraConnectorPanel: () =
 jest.mock('@/components/SchoolManagementPanel', () => ({ SchoolManagementPanel: () => <div data-testid="school-management" /> }));
 jest.mock('@/services/api', () => ({
   authApi: { logout: jest.fn() },
-  adminApi: { getOrganisations: jest.fn(), getSchoolSettings: jest.fn(() => Promise.resolve({ data: { score_visibility_defaults: {} } })) },
+  adminApi: { getOrganisations: jest.fn(), getSchoolSettings: jest.fn() },
   bankApi: { getAsset: jest.fn() },
   bankAdminApi: {
     listQuestions: jest.fn(), getReviewers: jest.fn(), getSchoolTeachers: jest.fn(), grantReviewer: jest.fn(), revokeReviewer: jest.fn(),
@@ -33,6 +33,8 @@ const APPROVED = { status: 'approved', approver: { name: 'Sam School', role: 'He
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Set here, not in the jest.mock factory: CRA's Jest preset (resetMocks) clears factory implementations.
+  adminApi.getSchoolSettings.mockResolvedValue({ data: { score_visibility_defaults: {} } });
   bankAdminApi.listQuestions.mockResolvedValue({ data: { questions: [
     { id: 'q1', question_id: 'SCH-0001', head_version_id: 'v1', head_version_seq: 1, head: { title: 'Torch circuit' },
       lifecycle: { workflow: 'open', badges: [] } },

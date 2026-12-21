@@ -49,7 +49,12 @@ const webpackConfig = {
   jest: {
     configure: {
       moduleNameMapper: {
+        // Checked in order, first match wins: keep the SVG stub above "@/".
+        "\\.svg$": "<rootDir>/src/testing/svgStub.js",
         "^@/(.*)$": "<rootDir>/src/$1",
+        // Jest 27 cannot read package "exports"; point these subpaths at their files.
+        "^react-router/dom$": "<rootDir>/node_modules/react-router/dist/development/dom-export.js",
+        "^@radix-ui/primitive/is-development$": "<rootDir>/node_modules/@radix-ui/primitive/dist/internal/is-development.true.js",
       },
     },
   },

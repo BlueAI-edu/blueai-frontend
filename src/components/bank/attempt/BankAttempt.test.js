@@ -209,11 +209,13 @@ describe('stored answers in the sidebar count and the teacher views', () => {
 });
 
 describe('figures', () => {
-  beforeAll(() => {
+  // Set per test: CRA's Jest preset (resetMocks) clears mock implementations before each one.
+  const loadFigure = jest.fn();
+  beforeEach(() => {
     global.URL.createObjectURL = jest.fn(() => 'blob:fig');
     global.URL.revokeObjectURL = jest.fn();
+    loadFigure.mockImplementation(() => Promise.resolve({ data: new Blob(['<svg/>']) }));
   });
-  const loadFigure = jest.fn(() => Promise.resolve({ data: new Blob(['<svg/>']) }));
 
   test('alt text comes from altText, not the caption; the caption stays visible', async () => {
     render(<BankFigure figure={{ id: 'fig3', kind: 'circuit', caption: 'Figure 3: two ammeters', altText: 'A series circuit with A1 and A2.', decorative: false, hasFile: true }}
