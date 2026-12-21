@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { AboutThis } from '@/components/bank/AboutThis';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { GatesPanel, StateChip } from '@/components/bank/Trials';
 import { adminApi, bankAdminApi } from '@/services/api';
@@ -160,7 +162,7 @@ function PlanForm({ orgs, onCreated }) {
           <Textarea rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Notes (optional)" aria-label="Trial notes" />
           <Button onClick={submit} disabled={busy || !ready} data-testid="create-trial">Plan the trial</Button>
           <p className="text-xs text-gray-500">
-            Collected answers carry no student, class, teacher or attempt identifiers and are visible to platform admins only.
+            Answers are de-identified and visible to platform admins only.
           </p>
         </div>
       </div>
@@ -186,12 +188,15 @@ export function BankTrialsPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl space-y-6 px-6 py-8">
+        <BankBackLink fallback="/admin/dashboard?tab=bank" className="" />
         <div>
           <h2 className="mb-1 text-3xl font-bold text-gray-900">Trials and calibration</h2>
-          <p className="max-w-3xl text-sm text-gray-600">
-            A question is trialled when a closed trial collected enough answers, and calibrated when teachers marking blind agreed with
-            BlueAI’s marks under the approved gates. Both are written by the trial, never typed in.
-          </p>
+          <AboutThis>
+            <p>
+              A question is trialled when a closed trial collected enough answers, and calibrated when teachers marking blind agreed with
+              BlueAI’s marks under the approved gates. Both are written by the trial, never typed in.
+            </p>
+          </AboutThis>
         </div>
         <GatesPanel />
         <PlanForm orgs={orgs} onCreated={(t) => navigate(`/admin/bank/trials/${t.trial_id}`)} />

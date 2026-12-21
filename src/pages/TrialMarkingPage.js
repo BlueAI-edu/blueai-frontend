@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Navbar } from '@/components/Navbar';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { TrialItem } from '@/components/bank/Trials';
 import { bankTrialApi } from '@/services/api';
@@ -94,13 +95,14 @@ export function TrialMarkingPage({ user, mode = 'mark' }) {
     <div className="min-h-screen bg-gray-50">
       <Navbar user={user} />
       <div className="mx-auto max-w-3xl px-6 py-8">
+        <BankBackLink fallback={user?.role === 'admin' ? '/admin/bank/trials' : '/teacher/dashboard'} />
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-3xl font-bold text-gray-900">{title}</h2>
             <p className="text-sm text-gray-600">
               {adjudicating
-                ? 'These answers got a different mark from the teacher and from BlueAI. Give the mark the scheme supports, and say why.'
-                : 'Mark each answer against the scheme as you would for your own class. You will not see BlueAI’s mark.'}
+                ? 'The marker and BlueAI disagreed. Give the mark the scheme supports, with a reason.'
+                : 'Mark against the scheme. BlueAI’s mark is hidden.'}
             </p>
           </div>
           <button className="text-sm text-blue-700 hover:underline" onClick={() => navigate(adjudicating ? '/bank/trials/marking' : '/bank/trials/adjudication')}>

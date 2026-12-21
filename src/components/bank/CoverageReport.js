@@ -3,6 +3,25 @@
  * denominator and shortage comes from the server's one engine (services/bank/coverage.py), so this page
  * and the script's Markdown never disagree. Shortages come first; long per-question tables are folded.
  */
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
+import { AboutThis } from '@/components/bank/AboutThis';
+
+// Wide screens get tables and a row of filter buttons; narrow ones get one card per row and a dropdown,
+// so nothing on the page ever scrolls sideways. Without matchMedia (tests, old browsers) the wide layout is used.
+function useWide(query) {
+  const get = () => (typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia(query).matches);
+  const [wide, setWide] = useState(get);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(query);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, [query]);
+  return wide;
+}
+const TABLES_FROM = '(min-width: 1280px)';
+const BUTTONS_FROM = '(min-width: 768px)';
 
 export const SECTIONS = [
   ['shortages', 'Shortages'], ['totals', 'Totals'], ['status', 'Status'], ['ao', 'Assessment objectives'],
@@ -18,21 +37,47 @@ export const share = (marks, percent, total) => (percent === null || percent ===
 const list = (items) => (items && items.length ? items.join(', ') : '–');
 const dash = (v) => (v === null || v === undefined || v === '' ? '–' : v);
 
+// The section chosen in the filter bar ('all' shows every section).
+const ShownSection = createContext('all');
+
 function Section({ id, title, children, note }) {
+  const shown = useContext(ShownSection);
+  if (shown !== 'all' && shown !== id) return null;
   return (
     <section id={`coverage-${id}`} className="scroll-mt-6 rounded-lg bg-white p-6 shadow" data-testid={`coverage-section-${id}`}>
       <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-      {note && <p className="mt-1 max-w-4xl text-sm text-gray-600">{note}</p>}
+      {note && (note.length <= 90
+        ? <p className="mt-1 max-w-4xl text-sm text-gray-600">{note}</p>
+        : <AboutThis label="How this is counted" className="mt-1"><p>{note}</p></AboutThis>)}
       <div className="mt-4 space-y-4">{children}</div>
     </section>
   );
 }
 
 function Table({ headers, rows, testId, numeric = [] }) {
+  const wide = useWide(TABLES_FROM);
   if (!rows.length) return <p className="text-sm text-gray-500">None.</p>;
+  if (!wide) {
+    return (
+      <ul className="space-y-2" data-testid={testId}>
+        {rows.map((r, ri) => (
+          <li key={ri} className="rounded border border-gray-200 p-3 text-sm">
+            <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1">
+              {r.map((c, ci) => (
+                <Fragment key={ci}>
+                  <dt className="text-gray-500">{headers[ci]}</dt>
+                  <dd className={`min-w-0 [overflow-wrap:anywhere] ${numeric.includes(ci) ? 'tabular-nums' : ''}`}>{dash(c)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm" data-testid={testId}>
+    <div>
+      <table className="w-full text-left text-sm break-words" data-testid={testId}>
         <thead className="border-b text-gray-600">
           <tr>{headers.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${numeric.includes(i) ? 'text-right' : ''}`}>{h}</th>)}</tr>
         </thead>
@@ -110,20 +155,62 @@ export function CoverageHeader({ report }) {
   );
 }
 
-export function CoverageReport({ report }) {
+/** Filter buttons, "All" or a single section; they wrap onto more rows rather than scroll. Pinned under the page header. */
+function SectionFilter({ value, onChange, counts, stickyClass }) {
+  const options = [['all', 'All sections'], ...SECTIONS];
+  const wide = useWide(BUTTONS_FROM);
+  if (!wide) {
+    return (
+      <label className={`${stickyClass} z-40 flex items-center gap-2 rounded-lg border border-gray-200 bg-white/95 p-2 text-sm font-medium text-gray-700 shadow-sm backdrop-blur`}
+             data-testid="coverage-filter">
+        Show
+        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Show report section"
+                className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm" data-testid="coverage-filter-select">
+          {options.map(([id, label]) => <option key={id} value={id}>{counts[id] != null ? `${label} (${counts[id]})` : label}</option>)}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <div role="group" aria-label="Show report section" data-testid="coverage-filter"
+         className={`${stickyClass} z-40 flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-white/95 p-1.5 shadow-sm backdrop-blur`}>
+      {options.map(([id, label]) => {
+        const active = value === id;
+        return (
+          <button key={id} type="button" aria-pressed={active} onClick={() => onChange(id)} data-testid={`coverage-filter-${id}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-700 hover:bg-gray-100'}`}>
+            {label}
+            {counts[id] != null && (
+              <span className={`rounded-full px-1.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}`}>{counts[id]}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CoverageReport({ report, stickyClass = 'sticky top-20' }) {
+  const [shown, setShown] = useState('all');
+  const top = useRef(null);
+  const choose = (id) => {
+    setShown(id);
+    // Keep the chosen section in view: jump back to the top of the report if the user had scrolled past it.
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView?.({ block: 'start' });
+  };
   const t = report.totals;
   const s = report.status;
   const m = report.maths;
   const k = report.knowledge;
   const total = t.marks;
   return (
-    <div className="space-y-6">
-      <nav aria-label="Report sections" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#coverage-${id}`} className="text-blue-700 hover:underline">{label}</a>)}
-      </nav>
+    <div className="scroll-mt-24 space-y-6" ref={top}>
+      <SectionFilter value={shown} onChange={choose} stickyClass={stickyClass} counts={{ shortages: report.shortages.length || null }} />
+      <ShownSection.Provider value={shown}>
 
       <Section id="shortages" title={`Shortages (${report.shortages.length})`}
-               note="A brief for authors of original BlueAI content. Pilot targets are planning targets, not subject rules. The report writes nothing and promotes nothing; enrichment knowledge never raises a shortage.">
+               note="A brief for authors. Pilot targets are planning targets, not subject rules.">
         <Table testId="coverage-shortages" headers={['Area', 'Measure', 'Value', 'Target or threshold', 'Basis', 'Questions or items']}
                rows={report.shortages.map((x) => [x.area, x.measure, String(x.value), x.target_or_threshold, <Basis basis={x.basis} />, <Items items={x.items} />])} />
       </Section>
@@ -279,6 +366,7 @@ export function CoverageReport({ report }) {
                    x.empirical ? x.empirical.parts.map((p) => `(${p.part_label}) ${p.facility === null || p.facility === undefined ? '–' : `${Math.round(p.facility * 1000) / 10}%`} n ${p.n}`).join('; ') : ''])} />
         </Fold>
       </Section>
+      </ShownSection.Provider>
     </div>
   );
 }

@@ -120,8 +120,7 @@ function Pilots({ orgs }) {
     <div data-testid="bank-pilots">
       <h4 className="mb-1 font-semibold text-gray-900">Supervised pilots</h4>
       <p className="mb-2 text-xs text-gray-600">
-        Lets the chosen schools see expert-reviewed questions before they are trialled and calibrated, labelled
-        "Pilot, not yet trialled". Checked-only questions are never shown.
+        Chosen schools see expert-reviewed questions early, labelled "Pilot, not yet trialled".
       </p>
       {pilots.length > 0 && (
         <ul className="mb-3 space-y-1 text-sm">

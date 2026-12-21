@@ -334,12 +334,12 @@ export function QuestionBankImportPanel({ allowShared = true }) {
             <label className="flex items-center gap-2">
               <input type="radio" name="origin" value="school_original" checked={originClass === 'school_original'}
                      onChange={() => { setOriginClass('school_original'); setReport(null); }} />
-              Written by the school (the school may later offer them to the shared BlueAI bank)
+              Written by the school (can later be offered to the shared bank)
             </label>
             <label className="mt-1 flex items-center gap-2">
               <input type="radio" name="origin" value="licensed_upload" checked={originClass === 'licensed_upload'}
                      onChange={() => { setOriginClass('licensed_upload'); setReport(null); }} />
-              Licensed or bought material (stays in this school's bank and never enters the shared bank)
+              Licensed or bought (stays in this school's bank)
             </label>
             {originClass === 'licensed_upload' && (
               <div className="mt-2 grid gap-2 md:grid-cols-2">

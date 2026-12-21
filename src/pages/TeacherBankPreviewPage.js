@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { BankBadges } from '@/components/bank/BankBadges';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { BankQuestionView } from '@/components/bank/BankQuestionView';
 import { BankStudentPreview } from '@/components/bank/BankStudentPreview';
 import { MakeVariantPanel } from '@/components/bank/MakeVariantPanel';
@@ -14,7 +14,6 @@ import { handleApiError } from '@/lib/handle-error';
 /** Preview of one bank question version, with the "Report a problem" entry point (QB-03). */
 export function TeacherBankPreviewPage({ user }) {
   const { versionId } = useParams();
-  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [missing, setMissing] = useState(false);
   const [view, setView] = useState('teacher'); // 'teacher' | 'student' (QB-05)
@@ -32,9 +31,7 @@ export function TeacherBankPreviewPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <Navbar user={user} />
       <div className="mx-auto max-w-4xl px-6 py-6">
-        <button onClick={() => navigate('/teacher/bank')} className="mb-3 flex items-center gap-1 text-sm text-blue-700 hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the question bank
-        </button>
+        <BankBackLink fallback="/teacher/bank" />
         {missing ? (
           <p className="py-10 text-gray-700" data-testid="preview-not-found">This question is not available to you.</p>
         ) : !data ? (

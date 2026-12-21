@@ -128,7 +128,7 @@ export const Navbar = ({ user, onLogout }) => {
               </button>
 
               {/* Desktop Nav Links */}
-              <nav className="hidden lg:flex items-center gap-1" data-testid="nav-links">
+              <nav className="hidden xl:flex items-center gap-1" data-testid="nav-links">
                 {navItems.map(({ label, path, icon: Icon }) => {
                   const active = isActive(path);
 
@@ -238,7 +238,7 @@ export const Navbar = ({ user, onLogout }) => {
               {/* Mobile hamburger */}
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
-                className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                className="xl:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                 data-testid="nav-mobile-toggle"
               >
                 {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -251,7 +251,7 @@ export const Navbar = ({ user, onLogout }) => {
       {/* ── Mobile Nav Overlay ── */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 xl:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <div

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '@/config';
 import { handleApiError } from '@/lib/handle-error';
@@ -435,7 +435,14 @@ function OrganisationsTab() {
 }
 
 export const AdminDashboard = ({ user }) => {
-  const [activeTab, setActiveTab] = useState('teachers');
+  // The open tab lives in the URL (?tab=bank) so Back from a question bank page returns to it.
+  const ADMIN_TABS = ['teachers', 'assessments', 'usage', 'activity', 'organisations', 'bank'];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const activeTab = ADMIN_TABS.includes(urlTab) ? urlTab : 'teachers';
+  const setActiveTab = useCallback((id) => {
+    setSearchParams(id === 'teachers' ? {} : { tab: id }, { replace: true });
+  }, [setSearchParams]);
   const [teachers, setTeachers] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [usageData, setUsageData] = useState([]);

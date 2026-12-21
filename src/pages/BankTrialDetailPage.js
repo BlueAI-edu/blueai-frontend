@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { PROGRESS_LABELS, ReportView, ResultChip, StateChip } from '@/components/bank/Trials';
 import { adminApi, bankAdminApi } from '@/services/api';
@@ -47,8 +47,7 @@ function Grants({ trial, grants, teachers, onChange }) {
   return (
     <div data-testid="trial-grants">
       <p className="mb-2 text-sm text-gray-600">
-        Markers mark collected answers blind and never get answers from their own classes. Adjudicators settle the answers where the
-        marker and BlueAI disagree; an adjudicator never settles an answer they marked.
+        Markers mark blind, never their own classes. Adjudicators settle disagreements, never answers they marked.
       </p>
       {grants.length === 0 ? <p className="mb-2 text-sm text-gray-600">Nobody yet.</p> : (
         <ul className="mb-3 space-y-1 text-sm">
@@ -77,7 +76,6 @@ function Grants({ trial, grants, teachers, onChange }) {
 
 export function BankTrialDetailPage({ user }) {
   const { trialId } = useParams();
-  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [missing, setMissing] = useState(false);
   const [teachers, setTeachers] = useState([]);
@@ -121,7 +119,8 @@ export function BankTrialDetailPage({ user }) {
     return (
       <div className="min-h-screen bg-gray-50">
         <BankPageHeader user={user} />
-        <p className="mx-auto max-w-3xl px-6 py-16 text-gray-700" data-testid="trial-not-found">This trial could not be found.</p>
+        <div className="mx-auto max-w-3xl px-6 pt-6"><BankBackLink fallback="/admin/bank/trials" className="" /></div>
+        <p className="mx-auto max-w-3xl px-6 py-10 text-gray-700" data-testid="trial-not-found">This trial could not be found.</p>
       </div>
     );
   }
@@ -133,9 +132,7 @@ export function BankTrialDetailPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl space-y-5 px-6 py-6">
-        <button onClick={() => navigate('/admin/bank/trials')} className="flex items-center gap-1 text-sm text-blue-700 hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All trials
-        </button>
+        <BankBackLink fallback="/admin/bank/trials" className="" />
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-2xl font-bold text-gray-900">{t.name}</h2>
           <StateChip state={t.state} />
@@ -193,7 +190,7 @@ export function BankTrialDetailPage({ user }) {
                       onClick={() => act(() => bankAdminApi.cancelTrial(t.trial_id, cancelNotes.trim()), 'Trial cancelled.')}>Cancel the trial</Button>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              Closing stops collection and records the question as trialled where enough students answered. Reports can still be generated after closing.
+              Closing stops collection. Reports can still be generated afterwards.
             </p>
           </Section>
         )}

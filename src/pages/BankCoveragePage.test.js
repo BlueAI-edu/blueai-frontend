@@ -47,6 +47,20 @@ test('a platform admin sees the shared bank first, with the statement, shortages
   expect(sections[0]).toMatch(/^Shortages/);
 });
 
+test('the filter bar shows one section at a time, and All brings every section back', async () => {
+  renderPage(ADMIN);
+  await screen.findByTestId('coverage-statement');
+  const all = screen.getAllByRole('heading', { level: 3 }).length;
+  expect(screen.getByTestId('coverage-filter-all')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByTestId('coverage-filter-shortages')).toHaveTextContent(String(REPORT.shortages.length));
+  await userEvent.click(screen.getByTestId('coverage-filter-maths'));
+  expect(screen.getByTestId('coverage-filter-maths')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Maths']);
+  expect(screen.queryByTestId('coverage-shortages')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByTestId('coverage-filter-all'));
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(all);
+});
+
 test('status is the derived lifecycle; the files’ claims are shown apart', async () => {
   renderPage(ADMIN);
   const status = await screen.findByTestId('coverage-status');

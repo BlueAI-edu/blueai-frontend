@@ -25,8 +25,7 @@ export function BankEmptyState({ explain }) {
               : 'No questions are BlueAI verified yet.'}
           </p>
           <p>
-            By default the bank shows only verified questions: expert reviewed, trialled with students and
-            calibrated, all for the same version.
+            Only verified questions are shown: reviewed, trialled and calibrated.
           </p>
           {rows.length > 0 && (
             <ul className="list-disc space-y-0.5 pl-5" data-testid="bank-empty-hidden">

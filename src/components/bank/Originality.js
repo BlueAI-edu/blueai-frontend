@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { AboutThis } from '@/components/bank/AboutThis';
 
 /**
  * Originality display pieces (QB-04): the publication gate's reasons, similarity
@@ -68,9 +69,9 @@ export function StatementNote({ className = '' }) {
 
 export function LimitationNote({ text, className = '' }) {
   return (
-    <p className={`rounded bg-gray-50 p-2 text-xs text-gray-700 ${className}`} data-testid="similarity-limitation">
-      <span className="font-medium">What this check cannot do. </span>{text || LIMITATION}
-    </p>
+    <AboutThis label="What this check can’t do" className={className}>
+      <p data-testid="similarity-limitation">{text || LIMITATION}</p>
+    </AboutThis>
   );
 }
 
@@ -89,7 +90,7 @@ export function PublicationGate({ decision, isShared = true }) {
           <p className="mb-2 text-sm text-gray-800" data-testid="gate-deny">
             {isShared
               ? `This version cannot be published in the shared bank yet (${reasons.length} reason${reasons.length === 1 ? '' : 's'}).`
-              : 'School questions are not held. This shows what would stop the question entering the shared bank.'}
+              : 'School questions are not held. This is what would stop it entering the shared bank.'}
           </p>
           <ul className="space-y-2">
             {reasons.map((r, i) => (
@@ -148,7 +149,7 @@ function DecisionForm({ onDecide, busy }) {
   const [notes, setNotes] = useState('');
   return (
     <div className="mt-2 rounded border border-gray-200 p-2" data-testid="similarity-decision-form">
-      <p className="mb-1 text-xs text-gray-700">Record whether this is a copy. Your decision and reason are kept with your name.</p>
+      <p className="mb-1 text-xs text-gray-700">Is this a copy? Your decision and reason are recorded under your name.</p>
       <select aria-label="Similarity decision" value={decision} onChange={(e) => setDecision(e.target.value)}
               className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900">
         <option value="cleared_not_a_copy">Not a copy</option>

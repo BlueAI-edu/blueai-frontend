@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { BankBackLink, bankHome } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { BankQuestionView } from '@/components/bank/BankQuestionView';
@@ -50,7 +50,7 @@ function PromotionRequest({ versionId, onDone }) {
     setBusy(true);
     try {
       await bankAdminApi.requestPromotion({ version_id: versionId, confirmation, notes: notes.trim() || null });
-      showSuccess('Request sent. A BlueAI administrator decides; an accepted copy is checked again before anyone sees it.');
+      showSuccess('Request sent. A BlueAI admin will decide.');
       onDone();
     } catch (e) {
       handleApiError(e, 'The request could not be sent');
@@ -62,8 +62,7 @@ function PromotionRequest({ versionId, onDone }) {
   return (
     <div className="space-y-2 text-sm" data-testid="promotion-request">
       <p className="text-gray-700">
-        Ask BlueAI to add a copy of this question to the shared bank. The copy is checked for originality and similarity, and
-        reviewed, before teachers in other schools can see it. Your school’s question is not changed.
+        Offer a copy to the shared BlueAI bank. It is checked and reviewed before other schools see it; your question is not changed.
       </p>
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} data-testid="promotion-confirm" />
@@ -78,7 +77,6 @@ function PromotionRequest({ versionId, onDone }) {
 
 export function BankOriginalityPage({ user }) {
   const { versionId } = useParams();
-  const navigate = useNavigate();
   const [view, setView] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -118,7 +116,8 @@ export function BankOriginalityPage({ user }) {
     return (
       <div className="min-h-screen bg-gray-50">
         <BankPageHeader user={user} />
-        <p className="mx-auto max-w-3xl px-6 py-16 text-gray-700" data-testid="originality-not-found">
+        <div className="mx-auto max-w-3xl px-6 pt-6"><BankBackLink fallback={bankHome(user)} className="" /></div>
+        <p className="mx-auto max-w-3xl px-6 py-10 text-gray-700" data-testid="originality-not-found">
           This question is not in a bank you manage.
         </p>
       </div>
@@ -136,9 +135,7 @@ export function BankOriginalityPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl px-6 py-6">
-        <button onClick={() => navigate(-1)} className="mb-3 flex items-center gap-1 text-sm text-blue-700 hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
-        </button>
+        <BankBackLink fallback={bankHome(user)} />
         <div className="mb-4">
           <h2 className="text-2xl font-bold text-gray-900">
             {version.question_id} <span className="text-gray-500">version {version.version_seq}</span>
@@ -177,7 +174,7 @@ export function BankOriginalityPage({ user }) {
               {view.source_provenance?.origin_note && (
                 <p className="mt-2 text-sm text-gray-700" data-testid="origin-note">Origin note: {view.source_provenance.origin_note}</p>
               )}
-              <p className="mt-2 text-xs text-gray-600">These are claims in the file. The declaration below is the record, and the two are compared.</p>
+              <p className="mt-2 text-xs text-gray-600">Claims from the file, compared with the declaration below.</p>
             </Section>
             <Section title="Declarations" testId="declarations-panel">
               <DeclarationList declarations={view.declarations} effectiveId={view.effective_declaration_id} busy={busy}
@@ -192,7 +189,7 @@ export function BankOriginalityPage({ user }) {
                     Run the check again
                   </Button>
                 )}
-                <span className="text-xs text-gray-600">Reviewers of this bank record whether a possible match is a copy, on the review page.</span>
+                <span className="text-xs text-gray-600">Reviewers decide on possible matches from the review page.</span>
               </div>
             </Section>
             {canPromote && (

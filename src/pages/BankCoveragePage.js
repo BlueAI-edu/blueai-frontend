@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { BankBackLink, bankHome } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { CoverageHeader, CoverageReport } from '@/components/bank/CoverageReport';
 import { adminApi, bankAdminApi } from '@/services/api';
@@ -78,12 +79,11 @@ export function BankCoveragePage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl space-y-6 px-6 py-8">
+        <BankBackLink fallback={bankHome(user)} className="" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="mb-1 text-3xl font-bold text-gray-900">Bank coverage</h2>
-            <p className="max-w-3xl text-sm text-gray-600">
-              What the question bank covers and where it falls short, counted from each question’s current version.
-            </p>
+            <p className="max-w-3xl text-sm text-gray-600">What the bank covers and where it falls short.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
@@ -121,7 +121,7 @@ export function BankCoveragePage({ user }) {
         ) : (
           <>
             <CoverageHeader report={report} />
-            <CoverageReport report={report} />
+            <CoverageReport report={report} stickyClass={user?.role === 'school_admin' ? 'sticky top-3' : 'sticky top-20'} />
           </>
         )}
       </div>

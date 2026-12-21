@@ -99,7 +99,7 @@ function SchoolReviewers() {
   return (
     <div data-testid="school-reviewers">
       <p className="mb-2 text-sm text-gray-600">
-        Reviewers check your school’s questions and decide on possible similarity matches. Nobody can review a question they imported or wrote.
+        Reviewers check your school’s questions. Nobody reviews a question they imported or wrote.
       </p>
       {rows.length === 0 ? <p className="mb-2 text-sm text-gray-600">No reviewers yet.</p> : (
         <ul className="mb-3 space-y-1 text-sm">
@@ -136,7 +136,7 @@ export function SchoolBankPanel({ user }) {
           <CoverageLink />
         </div>
         <p className="mt-1 max-w-3xl text-sm text-gray-500">
-          Questions here are private to your school. Licensed material you upload stays here and never enters the shared BlueAI bank.
+          Private to your school. Licensed uploads never enter the shared bank.
         </p>
         <StatementNote className="mt-1" />
       </div>

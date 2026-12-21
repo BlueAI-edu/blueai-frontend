@@ -25,8 +25,7 @@ function Held() {
     <div data-testid="held-questions">
       <h4 className="mb-1 font-semibold text-gray-900">Held for originality checks ({rows.length})</h4>
       <p className="mb-2 text-xs text-gray-600">
-        These shared questions stay in draft, unseen by teachers and not open for expert review, until a named person records
-        an originality declaration and any possible similarity match has a reviewer’s decision.
+        Hidden from teachers and review until declared, and until any similarity match is decided.
       </p>
       {rows.length === 0 ? <p className="text-sm text-gray-600">Nothing is held.</p> : (
         <ul className="divide-y divide-gray-100 text-sm">
@@ -61,7 +60,7 @@ function PromotionRow({ p, onDone, canDecide }) {
         const errors = res.data.import_report?.items?.[0]?.errors || [];
         handleApiError({ message: errors.map((e) => e.message).join(' ') || 'The copy could not be imported.' }, 'Not accepted');
       } else {
-        showSuccess(decision === 'accept' ? `Added to the shared bank as ${sharedId.trim()}, held until it is declared and checked.` : 'Request rejected.');
+        showSuccess(decision === 'accept' ? `Added as ${sharedId.trim()}; held until declared and checked.` : 'Request rejected.');
         onDone();
       }
     } catch (e) {
@@ -104,8 +103,8 @@ export function Promotions({ canDecide, schoolView = false }) {
       <h4 className="mb-1 font-semibold text-gray-900">{schoolView ? 'Your requests to add questions to the shared bank' : 'Requests to add school questions'}</h4>
       <p className="mb-2 text-xs text-gray-600">
         {schoolView
-          ? 'Offer a question your school wrote from its originality page. BlueAI decides; an accepted copy is declared, checked for similarity and reviewed before other schools see it. Licensed uploads can never be offered.'
-          : 'Schools can offer questions they wrote. Accepting adds a copy to the shared bank, held until it is declared, checked for similarity and reviewed. Licensed school uploads can never be offered.'}
+          ? 'Offer a question your school wrote from its originality page. Licensed uploads can’t be offered.'
+          : 'Accepted copies are declared, checked and reviewed before use. Licensed uploads can’t be offered.'}
       </p>
       {rows.length === 0 ? <p className="text-sm text-gray-600">No requests.</p> : (
         <ul className="divide-y divide-gray-100">{rows.map((p) => <PromotionRow key={p.promotion_id} p={p} onDone={load} canDecide={canDecide} />)}</ul>
@@ -124,8 +123,7 @@ function SchoolCorpora() {
     <div data-testid="school-corpora">
       <h4 className="mb-1 font-semibold text-gray-900">Schools’ reference material</h4>
       <p className="mb-2 text-xs text-gray-600">
-        Each school’s administrator approves the policy and supplies material for their own school. You can see the state,
-        withdraw an approval and remove items, but not approve or add.
+        Each school approves and adds its own. You can withdraw approvals and remove items.
       </p>
       <select aria-label="School for reference material" value={orgId} onChange={(e) => setOrgId(e.target.value)}
               className="mb-3 rounded border px-2 py-1 text-sm">

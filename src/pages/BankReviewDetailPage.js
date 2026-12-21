@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -154,7 +154,6 @@ function HistoryRow({ event, canWithdraw, onWithdraw }) {
 
 export function BankReviewDetailPage({ user }) {
   const { versionId } = useParams();
-  const navigate = useNavigate();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -199,7 +198,8 @@ export function BankReviewDetailPage({ user }) {
     return (
       <div className="min-h-screen bg-gray-50">
         <BankPageHeader user={user} />
-        <p className="mx-auto max-w-3xl px-6 py-16 text-gray-700" data-testid="review-not-found">
+        <div className="mx-auto max-w-3xl px-6 pt-6"><BankBackLink fallback="/bank/review" className="" /></div>
+        <p className="mx-auto max-w-3xl px-6 py-10 text-gray-700" data-testid="review-not-found">
           This question is not in a bank you review.
         </p>
       </div>
@@ -221,9 +221,7 @@ export function BankReviewDetailPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl px-6 py-6">
-        <button onClick={() => navigate('/bank/review')} className="mb-3 flex items-center gap-1 text-sm text-blue-700 hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to the review queue
-        </button>
+        <BankBackLink fallback="/bank/review" />
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">
@@ -302,7 +300,7 @@ export function BankReviewDetailPage({ user }) {
               </div>
               {carry?.eligible && (
                 <div className="mt-3 rounded bg-blue-50 p-3 text-sm text-blue-900">
-                  Only metadata changed since the reviewed earlier version, so you may carry its review over. This is recorded as your decision.
+                  Only metadata changed, so you can carry the earlier review over (recorded as your decision).
                   <div className="mt-2">
                     <Button size="sm" variant="outline" disabled={busy} data-testid="carry-over"
                             onClick={() => act(() => bankReviewApi.carryOver(versionId, { from_version_id: carry.from_version_id, expected_content_hash: hash }),

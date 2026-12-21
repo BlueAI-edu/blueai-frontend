@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, MessageSquareWarning } from 'lucide-react';
 import { BankPageHeader } from '@/components/bank/BankPageHeader';
+import { BankBackLink, bankHome } from '@/components/bank/BankBackLink';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { BankBadges } from '@/components/bank/BankBadges';
 import { bankReviewApi } from '@/services/api';
@@ -53,16 +54,13 @@ export function BankReviewQueuePage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <BankPageHeader user={user} />
       <div className="mx-auto max-w-7xl px-6 py-8">
+        <BankBackLink fallback={bankHome(user)} />
         <h2 className="mb-1 text-3xl font-bold text-gray-900">Question review</h2>
-        <p className="mb-6 text-sm text-gray-600">
-          Check each question as students will see it, its mark scheme and the automatic check's findings, then approve,
-          request changes or reject. Every decision is recorded under your name.
-        </p>
+        <p className="mb-6 text-sm text-gray-600">Decisions are recorded under your name.</p>
 
         {notReviewer ? (
           <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-700" data-testid="not-a-reviewer">
-            You are not a question bank reviewer. A BlueAI administrator grants reviewers for the shared bank, and your
-            school administrator for your school's own questions.
+            You are not a question bank reviewer. Ask a BlueAI admin (shared bank) or your school admin (your school's bank).
           </div>
         ) : (
           <>

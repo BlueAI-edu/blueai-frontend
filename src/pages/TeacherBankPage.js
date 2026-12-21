@@ -4,6 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { BankBadges } from '@/components/bank/BankBadges';
 import { BankEmptyState } from '@/components/bank/BankEmptyState';
+import { BankBackLink } from '@/components/bank/BankBackLink';
 import { QuestionBankImportPanel } from '@/components/QuestionBankImportPanel';
 import { bankApi, bankReviewApi } from '@/services/api';
 import { handleApiError } from '@/lib/handle-error';
@@ -29,6 +30,7 @@ export function TeacherBankPage({ user }) {
     <div className="min-h-screen bg-gray-50">
       <Navbar user={user} />
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BankBackLink fallback="/teacher/dashboard" />
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-3xl font-bold text-gray-900">Question bank</h2>
@@ -44,8 +46,7 @@ export function TeacherBankPage({ user }) {
           <details className="mb-6 rounded-lg bg-white p-4 shadow" data-testid="teacher-import">
             <summary className="cursor-pointer text-sm font-semibold text-gray-900">Import questions into your school's bank</summary>
             <p className="mt-2 text-xs text-gray-600">
-              Questions you import go into your school's private bank only. Your school administrator declares how they
-              were written before they can be shared, and a reviewer must approve them before other teachers can use them.
+              Goes into your school's private bank only, until it is declared and reviewed.
             </p>
             <div className="mt-3"><QuestionBankImportPanel allowShared={false} /></div>
           </details>

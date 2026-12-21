@@ -123,8 +123,8 @@ function AddItem({ kinds, onDone }) {
   return (
     <form onSubmit={submit} className="space-y-2" data-testid="corpus-add-form">
       <p className="rounded bg-amber-50 p-2 text-xs text-amber-900">
-        Add only material your school is permitted to hold for this purpose. Never download, scrape or collect material for it.
-        BlueAI keeps fingerprints and the citation, not the text, and never uses it to train or prompt AI or shows it to anyone.
+        Only material your school may hold. Never download, scrape or collect material for it. BlueAI keeps fingerprints and
+        the citation, never the text.
       </p>
       <div className="flex flex-wrap gap-2">
         <select aria-label="Kind of material" className={field} value={f.source_kind} onChange={set('source_kind')}>
@@ -142,7 +142,7 @@ function AddItem({ kinds, onDone }) {
                placeholder="Why the school may hold it, e.g. centre licence for exam materials" />
       </div>
       <Textarea rows={5} aria-label="Reference text" value={f.text} onChange={set('text')}
-                placeholder="Paste the question text. It is used once to compute fingerprints and is not stored." />
+                placeholder="Paste the question text (used once, not stored)" />
       <Button type="submit" size="sm" disabled={!ok || busy} data-testid="corpus-add">Fingerprint and add</Button>
     </form>
   );
@@ -217,8 +217,7 @@ export function CorpusPanel({ user, organisationId = null }) {
       <div>
         <h4 className="font-semibold text-gray-900">Reference material for the similarity check</h4>
         <p className="mt-1 text-sm text-gray-600">
-          Lets the similarity check compare new questions with material your school already holds, such as past papers it is
-          licensed to use. It only catches close copies, not paraphrase, translation or copied images.
+          Lets the similarity check compare new questions with material your school holds, such as licensed past papers.
         </p>
       </div>
       <div className={`rounded border p-3 text-sm ${state.active ? 'border-green-300 bg-green-50 text-green-900' : 'border-gray-200 bg-gray-50 text-gray-800'}`}
@@ -226,9 +225,9 @@ export function CorpusPanel({ user, organisationId = null }) {
         {state.active ? (
           <>Approved by {p.approver?.name} ({p.approver?.role}) on {day(p.approved_at)}. Items are deleted after {p.retention_days} days.
             Review by {p.review_by}. Allowed: {(p.permitted_source_kinds || []).map((k) => KIND_LABELS[k] || k).join(', ')}.</>
-        ) : p?.status === 'withdrawn' ? 'The policy was withdrawn. Nothing new can be added until it is approved again.'
-          : changed ? 'The approval no longer counts (the policy text changed or the review date passed). Approve it again to add material.'
-            : 'Not approved. Nothing can be stored until your school approves the policy.'}
+        ) : p?.status === 'withdrawn' ? 'Withdrawn. Approve it again to add material.'
+          : changed ? 'Approval lapsed (policy changed or review date passed). Approve it again to add material.'
+            : 'Not approved. Nothing can be stored yet.'}
       </div>
       <PolicyText text={state.policy_text || ''} />
       {state.can_approve && !state.active && <ApprovalForm user={user} state={state} onDone={load} />}

@@ -3,6 +3,7 @@ import { SchoolManagementPanel } from '@/components/SchoolManagementPanel';
 import { SchoolReportSettingsPanel } from '@/components/SchoolReportSettingsPanel';
 import { SchoolAdminHeader } from '@/components/SchoolAdminHeader';
 import { SchoolBankPanel } from '@/components/bank/SchoolBankPanel';
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /**
@@ -19,7 +20,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
  * private question bank. The backend scopes every call on this page to
  * their own organisation.
  */
-export const SchoolAdminPage = ({ user }) => (
+export const SchoolAdminPage = ({ user }) => {
+  // The open tab lives in the URL (?tab=bank) so Back from a question bank page returns to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'bank' ? 'bank' : 'school';
+  const setTab = (value) => setSearchParams(value === 'bank' ? { tab: 'bank' } : {}, { replace: true });
+  return (
   <div className="min-h-screen bg-gray-50">
     <SchoolAdminHeader user={user} />
 
@@ -30,7 +36,7 @@ export const SchoolAdminPage = ({ user }) => (
       <p className="mt-1 mb-6 text-sm text-gray-500 max-w-2xl">
         Connect your Microsoft tenant, then add your teachers and their classes from your directory.
       </p>
-      <Tabs defaultValue="school">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="school">Teachers and classes</TabsTrigger>
           <TabsTrigger value="bank" data-testid="school-bank-tab">Question bank</TabsTrigger>
@@ -46,6 +52,7 @@ export const SchoolAdminPage = ({ user }) => (
       </Tabs>
     </main>
   </div>
-);
+  );
+};
 
 export default SchoolAdminPage;
