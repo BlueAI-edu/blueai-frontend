@@ -750,7 +750,7 @@ export const HelpPage = ({ user }) => {
                 <p className="text-sm">
                   Can't find what you're looking for?{' '}
                   <a
-                    href="mailto:support@blueai.com"
+                    href="mailto:support@blueai.education"
                     className="text-blue-600 hover:text-blue-700 font-medium"
                   >
                     Contact support

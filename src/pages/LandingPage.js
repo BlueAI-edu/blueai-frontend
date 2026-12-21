@@ -25,11 +25,11 @@ import { BlueAILogo } from '@/components/ui/BlueAI-logo';
  *
  * The old early-access waitlist modal was removed deliberately — its submit
  * handler only simulated a request, so "leads" were silently discarded.
- * Demo requests now go to mailto:hello@blueai.app.
+ * Demo requests now go to mailto:hello@blueai.education.
  */
 
 const DEMO_MAILTO =
-  'mailto:hello@blueai.app?subject=BlueAI%20demo%20request&body=Hi%20BlueAI%20team%2C%0A%0AI%27d%20like%20a%20demo.%0A%0ASchool%2Fcentre%3A%0ARole%3A%0A';
+  'mailto:hello@blueai.education?subject=BlueAI%20demo%20request&body=Hi%20BlueAI%20team%2C%0A%0AI%27d%20like%20a%20demo.%0A%0ASchool%2Fcentre%3A%0ARole%3A%0A';
 
 // ─── Small building blocks ────────────────────────────────────────────────────
 
@@ -349,7 +349,7 @@ export const LandingPage = () => {
             <button onClick={() => navigate('/teacher/login')} className="hover:text-slate-900">Teacher sign in</button>
             <button onClick={() => navigate('/privacy')} className="hover:text-slate-900">Privacy</button>
             <button onClick={() => navigate('/terms')} className="hover:text-slate-900">Terms</button>
-            <a href="mailto:hello@blueai.app" className="hover:text-slate-900">hello@blueai.app</a>
+            <a href="mailto:hello@blueai.education" className="hover:text-slate-900">hello@blueai.education</a>
           </nav>
         </div>
         <p className="pb-8 text-center text-xs text-slate-400">

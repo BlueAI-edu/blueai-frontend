@@ -69,6 +69,16 @@ export const teacherApi = {
   generateQuestion: (data) => client.post('/teacher/questions/ai-generate', data),
   updateAssessmentQuestions: (id, data) => client.put(`/teacher/assessments/${id}/questions`, data),
   convertBankQuestions: (questionIds) => client.post('/teacher/questions/to-enhanced', { question_ids: questionIds }),
+  suggestMisconceptions: (data) => client.post('/teacher/assessments/enhanced/suggest-misconceptions', data),
+
+  // Misconception library (P2)
+  listMisconceptionLibrary: (params) => client.get('/misconceptions/library', { params }),
+  createMisconceptionDefinition: (data) => client.post('/misconceptions/library', data),
+  getMisconceptionDefinition: (id) => client.get(`/misconceptions/library/${id}`),
+  updateMisconceptionDefinition: (id, data) => client.put(`/misconceptions/library/${id}`, data),
+  retireMisconceptionDefinition: (id) => client.post(`/misconceptions/library/${id}/retire`),
+  saveMisconceptionToLibrary: (data) => client.post('/misconceptions/library/save-from-question', data),
+  addMisconceptionFromLibrary: (id, data) => client.post(`/misconceptions/library/${id}/add-to-question`, data),
 
   // Templates
   getTemplates: () => client.get('/teacher/templates'),
@@ -126,6 +136,39 @@ export const teacherApi = {
   getAssessmentAnalytics: (id) => client.get(`/teacher/analytics/assessment/${id}/full`),
   getMathAnalytics: (params) => client.get('/teacher/analytics/math-performance', { params }),
 
+  // Misconception follow-up practice
+  getFollowUpPractice: (assessmentId, studentId) => client.get(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`),
+  generateFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`),
+  regenerateFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice/regenerate`),
+  updateFollowUpPractice: (assessmentId, studentId, data) => client.put(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice`, data),
+  approveFollowUpPractice: (assessmentId, studentId) => client.post(`/teacher/assessments/${assessmentId}/students/${studentId}/follow-up-practice/approve`),
+
+  // Misconception analysis (moved from raw axios in AssessmentAnalyticsPage; same URLs/payloads)
+  getAssessmentMisconceptions: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/misconceptions`),
+  analyzeAssessmentMisconceptions: (assessmentId) => client.post(`/teacher/assessments/${assessmentId}/misconceptions/analyze`),
+  getMisconceptionRun: (assessmentId, runId) => client.get(`/teacher/assessments/${assessmentId}/misconceptions/runs/${runId}`),
+  confirmMisconception: (id) => client.post(`/misconceptions/${id}/confirm`),
+  dismissMisconception: (id) => client.post(`/misconceptions/${id}/dismiss`),
+  correctMisconception: (id, data) => client.put(`/misconceptions/${id}`, data),
+
+  // Diagnosis engine (P3): runs, status, retry, backfill
+  getDiagnosisStatus: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/status`),
+  startDiagnosisBackfill: (assessmentId) => client.post(`/teacher/assessments/${assessmentId}/diagnosis/backfill`),
+  getDiagnosisRun: (runId) => client.get(`/teacher/diagnosis/runs/${runId}`),
+  listDiagnosisRuns: (kind, submissionId) => client.get(`/teacher/diagnosis/submissions/${kind}/${submissionId}/runs`),
+  retryDiagnosisRun: (runId) => client.post(`/teacher/diagnosis/runs/${runId}/retry`),
+
+  // Confirmed-finding analytics (P5)
+  getAssessmentDiagnosisSummary: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/summary`),
+  getClassDiagnosisSummary: (classId) => client.get(`/teacher/classes/${classId}/diagnosis/summary`),
+
+  // Finding review (P4)
+  getAssessmentFindings: (assessmentId) => client.get(`/teacher/assessments/${assessmentId}/diagnosis/findings`),
+  getSubmissionFindings: (kind, submissionId) => client.get(`/teacher/diagnosis/submissions/${kind}/${submissionId}/findings`),
+  actOnFinding: (id, data) => client.post(`/teacher/diagnosis/findings/${id}/actions`, data),
+  promoteSuggestion: (id, data) => client.post(`/teacher/diagnosis/suggestions/${id}/promote`, data),
+  dismissSuggestion: (id, data) => client.post(`/teacher/diagnosis/suggestions/${id}/dismiss`, data),
+  
   // Usage
   getUsage: () => client.get('/teacher/usage'),
 

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { API } from '@/config';
 import { handleApiError } from '@/lib/handle-error';
 import { useAsync } from '@/hooks/use-async';
+import ConfirmedMisconceptionsPanel from '@/components/analytics/ConfirmedMisconceptionsPanel';
 
 const ClassAnalyticsTab = ({ classId, className }) => {
   const [analytics, setAnalytics] = useState(null);
@@ -455,6 +456,8 @@ const ClassAnalyticsTab = ({ classId, className }) => {
           </div>
         </div>
       )}
+      {/* Confirmed Misconceptions Panel */}
+      <ConfirmedMisconceptionsPanel classId={classId} />
         </>
       )}
     </div>

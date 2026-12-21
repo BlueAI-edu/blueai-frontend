@@ -1,6 +1,8 @@
 import React from 'react';
 import LaTeXRenderer from '../LaTeXRenderer';
 import DiagramRenderer from '../DiagramRenderer';
+import { MisconceptionsEditor } from './MisconceptionsEditor';
+import { associationsOf, copyAssociations, MAX_ASSOCIATIONS } from '@/lib/misconceptions';
 
 const LaTeXPreview = ({ text, label }) => {
   if (!text || !text.includes('$')) return null;
@@ -14,7 +16,15 @@ const LaTeXPreview = ({ text, label }) => {
   );
 };
 
-const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => {
+const StructuredQuestionBuilder = ({ 
+  parts, 
+  onPartsChange, 
+  questionNumber, 
+  questionBody = '', 
+  assessmentContext = {}, 
+  usedRefs = [],
+  canShareWithSchool = false
+}) => {
   const getNextPartLabel = () => {
     const labels = 'abcdefghijklmnopqrstuvwxyz';
     return labels[parts.length] || String.fromCharCode(97 + parts.length);
@@ -27,12 +37,17 @@ const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => 
       maxMarks: 1,
       answerType: 'TEXT',
       markScheme: '',
-      correctAnswer: ''
+      correctAnswer: '',
+      misconceptions: []
     };
     onPartsChange([...parts, newPart]);
   };
 
   const removePart = (index) => {
+    const n = associationsOf(parts[index].misconceptions).length;
+    if (n && !window.confirm(`Part (${parts[index].partLabel}) has ${n} misconception${n === 1 ? '' : 's'}. Removing the part deletes them. Continue?`)) 
+      return;
+    /* existing body unchanged */
     const newParts = parts.filter((_, i) => i !== index);
     // Re-label remaining parts
     const relabeled = newParts.map((part, i) => ({
@@ -61,6 +76,21 @@ const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => 
       partLabel: String.fromCharCode(97 + i)
     }));
     onPartsChange(relabeled);
+  };
+
+  const copyToParts = (fromIndex, assocIndex, labels) => {
+    const source = associationsOf(parts[fromIndex].misconceptions)[assocIndex];
+    if (!source) return labels;
+    const taken = [...usedRefs];
+    const skipped = [];
+    const next = parts.map((p) => {
+      if (!labels.includes(p.partLabel)) return p;
+      const existing = p.misconceptions || [];
+      if (associationsOf(existing).length >= MAX_ASSOCIATIONS) { skipped.push(p.partLabel); return p; }
+      return { ...p, misconceptions: [...existing, ...copyAssociations([source], taken)] };   // new id (server) + new local_ref
+    });
+    onPartsChange(next);
+    return skipped;
   };
 
   const totalMarks = parts.reduce((sum, part) => sum + (part.maxMarks || 0), 0);
@@ -202,6 +232,26 @@ const StructuredQuestionBuilder = ({ parts, onPartsChange, questionNumber }) => 
                     />
                     <LaTeXPreview text={part.markScheme} label={`part ${part.partLabel} mark scheme`} />
                   </div>
+
+                  {/* Misconceptions Editor */}
+                  <MisconceptionsEditor
+                    value={part.misconceptions || []}
+                    onChange={(m) => updatePart(index, 'misconceptions', m)}
+                    suggestContext={{
+                      questionBody: part.partPrompt,
+                      questionContext: questionBody,
+                      markScheme: part.markScheme,
+                      maxMarks: part.maxMarks,
+                      answerType: part.answerType,
+                      partLabel: part.partLabel
+                    }}
+                    assessmentContext={assessmentContext}
+                    usedRefs={usedRefs}
+                    scopeLabel={`Part (${part.partLabel}) of question ${questionNumber}`}
+                    copyTargets={parts.filter((_, j) => j !== index).map((p) => p.partLabel)}
+                    onCopyToParts={(assocIndex, labels) => copyToParts(index, assocIndex, labels)}
+                    canShareWithSchool={canShareWithSchool}
+                  />
                 </div>
 
                 {/* Part Actions */}
