@@ -5,7 +5,8 @@ import MCQEditor from './MCQEditor';
 import StructuredQuestionBuilder from './StructuredQuestionBuilder';
 import StimulusUploader from './StimulusUploader';
 import MixedMathEditor from '../MixedMathEditor';
-import DiagramRenderer from '../DiagramRenderer';
+import FigureList from '../FigureList';
+import { getFigures, removeFigure, addFigure } from '@/lib/figures';
 import { MisconceptionsEditor } from './MisconceptionsEditor';
 import { associationsOf, pushAssociationsToParts } from '@/lib/misconceptions';
 
@@ -405,23 +406,21 @@ const QuestionEditor = ({
                     assessmentId={assessmentId}
                     questionNumber={question.questionNumber}
                     currentStimulus={question.stimulusBlock}
-                    onStimulusUploaded={(stimulus) => updateQuestion('stimulusBlock', stimulus)}
+                    onStimulusUploaded={(stimulus) => onQuestionChange(questionIndex, addFigure(question, stimulus))}
                   />
                 )}
 
-                {/* OCR-extracted diagram preview (shown for all question types when present) */}
-                {question.stimulusBlock && (
+                {/* Figures shared by the whole question (extracted or uploaded); all of them, in order */}
+                {getFigures(question).length > 0 && (
                   <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">Extracted Diagram</span>
-                      <button
-                        onClick={() => updateQuestion('stimulusBlock', null)}
-                        className="text-xs text-red-600 hover:text-red-700"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <DiagramRenderer diagram={question.stimulusBlock} />
+                    <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                      {getFigures(question).length > 1 ? `Figures (${getFigures(question).length})` : 'Extracted Diagram'}
+                    </span>
+                    <FigureList
+                      figures={getFigures(question)}
+                      className="mt-1"
+                      onRemove={(i) => onQuestionChange(questionIndex, removeFigure(question, i))}
+                    />
                   </div>
                 )}
 
