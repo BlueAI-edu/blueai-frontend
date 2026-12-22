@@ -141,11 +141,6 @@ export function PrivacyPolicyPage() {
                     <td className="px-4 py-3">Single sign-on via Google</td>
                     <td className="px-4 py-3">Name, email (from Google token)</td>
                   </tr>
-                  <tr className="bg-gray-50">
-                    <td className="px-4 py-3 font-medium">PostHog</td>
-                    <td className="px-4 py-3">Product analytics on teacher sessions</td>
-                    <td className="px-4 py-3">Anonymised usage events (page views, feature interactions)</td>
-                  </tr>
                 </tbody>
               </table>
             </div>
@@ -195,8 +190,8 @@ export function PrivacyPolicyPage() {
               required for the platform to function — they are not advertising or tracking cookies.
             </p>
             <p className="mt-2 text-sm">
-              We use PostHog for analytics on teacher sessions (not student sessions). PostHog may set
-              cookies or use local storage. We do not use cookies for advertising or sell analytics data.
+              BlueAI does not use third-party analytics or tracking. We do not use cookies for
+              advertising.
             </p>
           </section>
 
