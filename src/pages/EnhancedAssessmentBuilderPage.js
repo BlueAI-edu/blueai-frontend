@@ -699,6 +699,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
               <AssessmentModeSelector
                 selectedMode={assessmentData.assessmentMode}
                 onModeChange={(mode) => updateField('assessmentMode', mode)}
+                onImportPaper={() => { updateField('assessmentMode', OCR_GCSE_MODE); setCurrentStep(2); }}
               />
             </Suspense>
             <div className="mt-6 flex justify-end">

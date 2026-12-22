@@ -4,7 +4,7 @@ Page: `src/pages/EnhancedAssessmentBuilderPage.js`. Components: `src/components/
 
 ## The flow
 
-1. **What kind of assessment?** `AssessmentModeSelector.js` shows three types, described by purpose: Formative, Summative, GCSE Structured. A whole past paper is a shortcut under the cards ("Import a full paper"). It sets mode `OCR_GENERATED_GCSE_PAST_PAPER` and keeps its own workflow (`OCRUploadStep`, `OCRExtractionReview`).
+1. **What kind of assessment?** `AssessmentModeSelector.js` shows three types, described by purpose: Formative, Summative, GCSE Structured. A whole past paper is a shortcut under the cards ("Import a full paper →"). Clicking it sets mode `OCR_GENERATED_GCSE_PAST_PAPER` and goes straight to the Past Paper Details step (#180; the page passes `onImportPaper`, tested in `EnhancedAssessmentBuilderPage.import-paper.test.js`). That route keeps its own workflow (`OCRUploadStep`, `OCRExtractionReview`).
 2. **Assessment details** (unchanged).
 3. **Where do the questions come from?** `QuestionSourcePicker.js`:
    - with no questions, four large tiles (`variant="start"`);
