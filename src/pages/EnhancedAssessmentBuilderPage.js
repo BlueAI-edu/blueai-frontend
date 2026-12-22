@@ -8,6 +8,8 @@ import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
 import { cleanQuestionsForSave, validateAssociations, collectLocalRefs, assignMissingRefs } from '@/lib/misconceptions';
 
+import LeaveConfirmDialog from '../components/EnhancedAssessmentBuilder/LeaveConfirmDialog';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 const AssessmentModeSelector = lazy(() => import('../components/EnhancedAssessmentBuilder/AssessmentModeSelector'));
 const QuestionEditor = lazy(() => import('../components/EnhancedAssessmentBuilder/QuestionEditor'));
 const AIBulkGenerator = lazy(() => import('../components/EnhancedAssessmentBuilder/AIBulkGenerator'));
@@ -116,6 +118,14 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
   });
 
   const [selectedClassIds, setSelectedClassIds] = useState([]);
+
+  // Ask before Close or a refresh throws away unsaved work (#182). Choosing a
+  // type on step 1 alone isn't work worth warning about, so the mode is left out.
+  const { assessmentMode: _mode, ...workToKeep } = assessmentData;
+  const { isDirty, markClean } = useUnsavedChanges({ workToKeep, selectedClassIds }, !loading);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const leave = () => navigate('/teacher/assessments');
+  const handleClose = () => (isDirty ? setShowLeaveConfirm(true) : leave());
   const [classes, setClasses] = useState([]);
   const [classesLoading, setClassesLoading] = useState(false);
 
@@ -513,7 +523,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
     return true;
   };
 
- const saveDraft = () => {
+ const saveDraft = ({ thenLeave = false } = {}) => {
   if (!validateAssessment()) return;
 
   const isOcrMode = assessmentData.assessmentMode === OCR_GCSE_MODE;
@@ -555,7 +565,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
         }
         await teacherApi.setScoreVisibility(assessmentId, assessmentData.scoreVisibility || null);
         
+        markClean();
         showNotification('Draft saved successfully!', 'success');
+        if (thenLeave) leave();
       } else {
         // extractionId links the saved paper to its extraction so corrections are logged (#350)
         const payload = isOcrMode
@@ -564,8 +576,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
         const response = await teacherApi.createEnhancedAssessment(payload);
         const newId = response.data.assessment.id;
         await createAssignments(newId);
+        markClean();
         showNotification('Assessment created as draft!', 'success');
-        navigate(`/teacher/assessments/${newId}/enhanced`);
+        navigate(thenLeave ? '/teacher/assessments' : `/teacher/assessments/${newId}/enhanced`);
       }
     },
     (error) => {
@@ -657,11 +670,18 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
               </p>
             </div>
             <button
-              onClick={() => navigate('/teacher/assessments')}
+              onClick={handleClose}
               className="text-gray-600 hover:text-gray-900"
             >
               ✕ Close
             </button>
+            <LeaveConfirmDialog
+              open={showLeaveConfirm}
+              saving={saving}
+              onStay={() => setShowLeaveConfirm(false)}
+              onLeave={() => { setShowLeaveConfirm(false); leave(); }}
+              onSaveAndLeave={() => { setShowLeaveConfirm(false); saveDraft({ thenLeave: true }); }}
+            />
           </div>
 
           <div className="mt-4 flex gap-2">
@@ -1332,7 +1352,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
             {(assessmentData.assessmentMode !== OCR_GCSE_MODE || ocrReviewState === 'editing') && (
               <div className="bg-white rounded-lg shadow p-6 flex justify-between items-center sticky bottom-0">
                 <button
-                  onClick={saveDraft}
+                  onClick={() => saveDraft()}
                   disabled={saving}
                   className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
                 >
