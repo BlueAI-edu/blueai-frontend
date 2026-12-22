@@ -419,7 +419,6 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
     }));
   }, []);
 
-  const handleAIBulkGenerate = useCallback((questions) => {
   // Every source (AI, bank, file upload) adds questions the same way: appended
   // after the existing ones and numbered on from them, so one assessment can mix sources.
   const appendQuestions = useCallback((questions) => {
@@ -1275,6 +1274,7 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
                 onUpload={IMPORTS_ENABLED && assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowImport(true) : undefined}
                 onGenerate={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowAIBulk(true) : undefined}
                 onBank={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowBankPicker(true) : undefined}
+                onBlueaiBank={assessmentData.assessmentMode !== OCR_GCSE_MODE ? () => setShowBlueaiBank(true) : undefined}
                 writeDisabledReason={
                   assessmentData.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE' && assessmentData.questions.length >= 10
                     ? 'Formative assessments hold up to 10 questions'
