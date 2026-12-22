@@ -4,6 +4,7 @@ import { API } from '@/config';
 import { getApiErrorMessage } from '@/lib/handle-error';
 import { useAsync } from '@/hooks/use-async';
 import { SUBJECT_GROUPS } from '@/pages/EnhancedAssessmentBuilderPage';
+import { longResponseMarkOptions } from '@/lib/long-response';
 
 /**
  * AI question generator for the assessment builder.
@@ -56,7 +57,7 @@ const AIBulkGenerator = ({ onQuestionsGenerated, assessmentMode, assessmentConte
     calculator_allowed: assessmentContext?.calculator_allowed || false,
     context: 'mock exam'
   });
-  // Formative UX: marks are chosen per question (the long-response 6-15 range);
+  // Formative UX: marks are chosen per question (the long-response 1-15 range);
   // the backend still receives a total_marks target computed from this.
   const [marksPerQuestion, setMarksPerQuestion] = useState(9);
   const [error, setError] = useState('');
@@ -275,7 +276,7 @@ const AIBulkGenerator = ({ onQuestionsGenerated, assessmentMode, assessmentConte
               onChange={(e) => setMarksPerQuestion(parseInt(e.target.value))}
               className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
             >
-              {Array.from({ length: 10 }, (_, i) => i + 6).map(n => ( // 6-15, the long-response range
+              {longResponseMarkOptions().map(n => ( // the long-response range, 1-15
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>

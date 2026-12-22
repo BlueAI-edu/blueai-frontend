@@ -7,6 +7,7 @@ import { stepLabel, stepNumber, totalSteps } from '@/lib/builder-steps';
 import { LoadingSpinner } from '@/components/common';
 import { teacherApi } from '@/services/api';
 import { isTieredSubject } from '@/lib/subject-profiles';
+import { isLongResponseMarksValid, LONG_RESPONSE_MIN_MARKS, LONG_RESPONSE_MAX_MARKS } from '@/lib/long-response';
 import { cleanQuestionsForSave, validateAssociations, collectLocalRefs, assignMissingRefs } from '@/lib/misconceptions';
 
 import LeaveConfirmDialog from '../components/EnhancedAssessmentBuilder/LeaveConfirmDialog';
@@ -514,9 +515,9 @@ export const EnhancedAssessmentBuilderPage = ({ user }) => {
         return false;
       }
       // Skip mark-range enforcement for OCR-extracted questions — marks come directly from the
-      // mark scheme and may legitimately be outside the 6-15 range used for teacher-authored questions
-      if (!isOcrMode && q.questionType === 'LONG_RESPONSE' && (q.maxMarks < 6 || q.maxMarks > 15)) {
-        showNotification(`Question ${q.questionNumber} is a Long Response question and must be between 6 and 15 marks`, 'error');
+      // mark scheme and may legitimately be outside the 1-15 range used for teacher-authored questions
+      if (!isOcrMode && q.questionType === 'LONG_RESPONSE' && !isLongResponseMarksValid(q.maxMarks)) {
+        showNotification(`Question ${q.questionNumber} is a Long Response question and must be between ${LONG_RESPONSE_MIN_MARKS} and ${LONG_RESPONSE_MAX_MARKS} marks`, 'error');
         return false;
       }
     }

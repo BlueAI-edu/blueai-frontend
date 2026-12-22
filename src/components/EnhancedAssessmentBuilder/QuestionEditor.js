@@ -9,9 +9,8 @@ import FigureList from '../FigureList';
 import { getFigures, removeFigure, addFigure } from '@/lib/figures';
 import { MisconceptionsEditor } from './MisconceptionsEditor';
 import { associationsOf, pushAssociationsToParts } from '@/lib/misconceptions';
+import { LONG_RESPONSE_MIN_MARKS, LONG_RESPONSE_MAX_MARKS, LONG_RESPONSE_DEFAULT_MARKS } from '@/lib/long-response';
 
-const LONG_RESPONSE_MIN_MARKS = 6;
-const LONG_RESPONSE_MAX_MARKS = 15;
 
 /**
  * Auto-marked graph answer configuration (diagram pipeline D4).
@@ -390,7 +389,7 @@ const QuestionEditor = ({
                     onQuestionChange(questionIndex, {
                       ...question,
                       questionType: type,
-                      maxMarks: type === 'LONG_RESPONSE' ? LONG_RESPONSE_MIN_MARKS : question.maxMarks
+                      maxMarks: type === 'LONG_RESPONSE' ? LONG_RESPONSE_DEFAULT_MARKS : question.maxMarks
                     });
                   }}
                   mode={assessmentMode}
