@@ -60,6 +60,14 @@ export const teacherApi = {
   deleteAssignment: (id) => client.delete(`/teacher/assignments/${id}`),
   getAssignmentSubmissions: (id) => client.get(`/teacher/assignments/${id}/submissions`),
   publishAssessment: (id) => client.post(`/teacher/assessments/${id}/publish`),
+  // QB-09: homework and quizzes, progress, follow-up
+  updateAssignment: (id, data) => client.patch(`/teacher/assignments/${id}`, data),
+  refreshAssignmentSnapshot: (id) => client.post(`/teacher/assignments/${id}/refresh-snapshot`),
+  getAssignmentProgress: (id) => client.get(`/teacher/assignments/${id}/progress`),
+  getFollowUpSuggestions: (findingId) => client.get(`/teacher/findings/${findingId}/follow-up-suggestions`),
+  createFollowUp: (data) => client.post('/teacher/follow-ups', data),
+  getFollowUps: (assessmentId) => client.get('/teacher/follow-ups', { params: { assessment_id: assessmentId } }),
+  getFollowUpEvidence: (id) => client.get(`/teacher/follow-ups/${id}`),
 
   // Questions
   getQuestions: () => client.get('/teacher/questions'),
@@ -183,6 +191,11 @@ export const publicApi = {
   submitEnhancedAnswer: (attemptId, data) => client.post(`/public/enhanced-attempt/${attemptId}/submit`, data),
   getAttempt: (attemptId) => client.get(`/public/attempt/${attemptId}`),
   getAssessmentClassRoster: (joinCode) => client.get(`/public/assessment/${joinCode}/class-roster`),
+  // QB-05: a figure of a question-bank question in this attempt, as a blob shown from an object URL
+  // (bank SVG is untrusted; <img> never runs its scripts).
+  getAttemptFigure: (attemptId, questionNumber, figureId) =>
+    client.get(`/public/enhanced-attempt/${attemptId}/figures/${questionNumber}/${encodeURIComponent(figureId)}`,
+      { responseType: 'blob' }),
 };
 
 // ─── Admin endpoints ──────────────────────────────────────────────────────────
@@ -244,6 +257,127 @@ export const adminApi = {
     client.get('/admin/extraction-corrections/summary', { params }),
   exportExtractionCorrections: (params) =>
     client.get('/admin/extraction-corrections/export', { params, responseType: 'blob' }),
+};
+
+// ─── Question bank (QB-01) ────────────────────────────────────────────────────
+// Imports are always a dry run first; commitImport writes exactly what the dry
+// run previewed. The backend scopes every call: platform admins see all banks,
+// school admins only their own school's.
+
+export const bankAdminApi = {
+  dryRunImport: (formData) =>
+    client.post('/admin/bank/imports', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  commitImport: (runId) => client.post(`/admin/bank/imports/${runId}/commit`),
+  getImport: (runId) => client.get(`/admin/bank/imports/${runId}`),
+  listQuestions: (params) => client.get('/admin/bank/questions', { params }),
+  countQuestions: (params) => client.get('/admin/bank/questions/counts', { params }),
+  getQuestion: (id) => client.get(`/admin/bank/questions/${id}`),
+
+  // QB-03: review lifecycle administration. None of these accepts a status:
+  // trust is recorded as facts (reviews, evidence) and derived by the server.
+  backfillReview: (versionId, data) => client.post(`/admin/bank/versions/${versionId}/backfill-review`, data),
+  archiveQuestion: (questionRef, notes) => client.post(`/admin/bank/questions/${questionRef}/archive`, { notes }),
+  unarchiveQuestion: (questionRef, notes) => client.post(`/admin/bank/questions/${questionRef}/unarchive`, { notes }),
+  getPilots: () => client.get('/admin/bank/pilot-settings'),
+  savePilot: (data) => client.post('/admin/bank/pilot-settings', data),
+  getReviewers: () => client.get('/admin/bank/reviewers'),
+  grantReviewer: (data) => client.post('/admin/bank/reviewers', data),
+  revokeReviewer: (params) => client.delete('/admin/bank/reviewers', { params }),
+  getAudit: (params) => client.get('/admin/bank/audit', { params }),
+  // QB-04: originality declarations, the publication gate, similarity and promotion. Declarations and
+  // similarity checks are evidence, not proof of originality; the server decides every rule.
+  getOriginality: (versionId) => client.get(`/admin/bank/versions/${versionId}/originality`),
+  getAsset: (versionId, figureId) => client.get(`/admin/bank/assets/${versionId}/${figureId}`, { responseType: 'blob' }),
+  declare: (versionId, data) => client.post(`/admin/bank/versions/${versionId}/declarations`, data),
+  withdrawDeclaration: (declarationId, notes) => client.post(`/admin/bank/declarations/${declarationId}/withdraw`, { notes }),
+  runSimilarity: (versionId) => client.post(`/admin/bank/versions/${versionId}/similarity`),
+  getPromotions: () => client.get('/admin/bank/promotions'),
+  requestPromotion: (data) => client.post('/admin/bank/promotions', data),
+  decidePromotion: (promotionId, data) => client.post(`/admin/bank/promotions/${promotionId}/decision`, data),
+  // QB-07: variants. Open to whoever may import (teachers into their own school's bank).
+  getVariantOptions: (versionId) => client.get(`/admin/bank/versions/${versionId}/variants`),
+  previewVariant: (versionId, data) => client.post(`/admin/bank/versions/${versionId}/variants/preview`, data),
+  createVariant: (versionId, data) => client.post(`/admin/bank/versions/${versionId}/variants`, data),
+  // School teachers, for choosing a school's reviewers (the server scopes a school admin to their own school).
+  getSchoolTeachers: () => client.get('/admin/school/teachers'),
+  // Similarity-reference corpus, per school: the school's administrator approves the policy and supplies items.
+  // Fingerprints only; no endpoint returns corpus content. Platform admins pass organisation_id.
+  getCorpus: (params) => client.get('/admin/bank/corpus', { params }),
+  approveCorpus: (data) => client.post('/admin/bank/corpus/approval', data),
+  withdrawCorpus: (notes, params) => client.post('/admin/bank/corpus/withdraw', { notes }, { params }),
+  ingestCorpus: (items) => client.post('/admin/bank/corpus/items', { items }),
+  removeCorpusItems: (itemIds, notes, params) => client.post('/admin/bank/corpus/items/remove', { item_ids: itemIds, notes }, { params }),
+  // QB-10: coverage of one bank ({scope: 'shared'} or {scope: 'school', organisation_id}). Read-only; the
+  // report is never evidence that a question is reviewed or verified. A school admin always gets their own school.
+  getCoverage: (params) => client.get('/admin/bank/coverage', { params }),
+  getCoverageMarkdown: (params) => client.get('/admin/bank/coverage.md', { params, responseType: 'blob' }),
+  // QB-11: trials, calibration reports and gates. Platform admins only (the server answers 403 to anyone else).
+  // Nothing here sets trialled, calibrated or verified: closing a trial and generating reports write the evidence.
+  getTrials: () => client.get('/admin/bank/trials'),
+  createTrial: (data) => client.post('/admin/bank/trials', data),
+  getTrial: (trialId) => client.get(`/admin/bank/trials/${trialId}`),
+  approveTrial: (trialId, confirmation) => client.post(`/admin/bank/trials/${trialId}/approve`, { confirmation }),
+  closeTrial: (trialId) => client.post(`/admin/bank/trials/${trialId}/close`),
+  cancelTrial: (trialId, notes) => client.post(`/admin/bank/trials/${trialId}/cancel`, { notes }),
+  collectTrial: (trialId) => client.post(`/admin/bank/trials/${trialId}/collect`),
+  setTrialGrant: (trialId, data) => client.post(`/admin/bank/trials/${trialId}/grants`, data),
+  generateTrialReports: (trialId) => client.post(`/admin/bank/trials/${trialId}/reports`),
+  getCalibrationReport: (reportId) => client.get(`/admin/bank/calibration-reports/${reportId}`),
+  getCalibrationGates: () => client.get('/admin/bank/calibration-gates'),
+  approveCalibrationGates: (confirmation) => client.post('/admin/bank/calibration-gates/approve', { confirmation }),
+  withdrawCalibrationGates: (notes) => client.post('/admin/bank/calibration-gates/withdraw', { notes }),
+};
+
+// ─── Question bank: teachers (QB-03) ──────────────────────────────────────────
+// Everything listed or previewed has passed the server's visibility policy
+// (verified, or reviewed inside an explicit supervised pilot).
+
+export const bankApi = {
+  listQuestions: (params) => client.get('/bank/questions', { params }),
+  getPreview: (versionId) => client.get(`/bank/versions/${versionId}/preview`),
+  // QB-08: "Why this question", and the copies the assessment builder holds (the server rebuilds them on save).
+  getWhy: (versionId) => client.get(`/bank/versions/${versionId}/why`),
+  getAssessmentCopies: (versionIds) => client.post('/bank/assessment-copies', { version_ids: versionIds }),
+  // QB-05: the version exactly as the student attempt page receives it, plus blocked-field notes.
+  getStudentView: (versionId) => client.get(`/bank/versions/${versionId}/student-view`),
+  // Figures are fetched as blobs through the authenticated client and shown
+  // from an object URL, so no raw request ever bypasses the session.
+  getAsset: (versionId, figureId) =>
+    client.get(`/bank/assets/${versionId}/${figureId}`, { responseType: 'blob' }),
+  reportProblem: (versionId, data) => client.post(`/bank/versions/${versionId}/reports`, data),
+  getMyReports: () => client.get('/bank/reports/mine'),
+};
+
+// ─── Question bank: trial marking (QB-11) ─────────────────────────────────────
+// Teachers with a marker or adjudicator grant. Without one, queues are empty and grants is [].
+// Marker items never include the AI mark; adjudication items include both marks.
+
+export const bankTrialApi = {
+  getMe: () => client.get('/bank/trials/me'),
+  getMarkingQueue: (params) => client.get('/bank/trials/marking/queue', { params }),
+  mark: (responseId, data) => client.post(`/bank/trials/responses/${responseId}/mark`, data),
+  getAdjudicationQueue: (params) => client.get('/bank/trials/adjudication/queue', { params }),
+  adjudicate: (responseId, data) => client.post(`/bank/trials/responses/${responseId}/adjudicate`, data),
+};
+
+// ─── Question bank: expert review (QB-03) ─────────────────────────────────────
+// Needs a reviewer grant for the question's bank; other banks answer 404.
+
+export const bankReviewApi = {
+  getMe: () => client.get('/bank/review/me'),
+  getQueue: (params) => client.get('/bank/review/queue', { params }),
+  getVersion: (versionId) => client.get(`/bank/review/versions/${versionId}`),
+  acknowledge: (versionId, data) => client.post(`/bank/review/versions/${versionId}/acks`, data),
+  decide: (versionId, data) => client.post(`/bank/review/versions/${versionId}/decisions`, data),
+  carryOver: (versionId, data) => client.post(`/bank/review/versions/${versionId}/carry-over`, data),
+  withdraw: (eventId, notes) => client.post(`/bank/review/events/${eventId}/withdraw`, { notes }),
+  getReports: (params) => client.get('/bank/review/reports', { params }),
+  resolveReport: (reportId, data) => client.post(`/bank/review/reports/${reportId}/resolve`, data),
+  // QB-04: similarity results and decisions for reviewers of the version's bank. Never shown to teachers.
+  getOriginality: (versionId) => client.get(`/bank/review/versions/${versionId}/originality`),
+  decideSimilarity: (resultId, data) => client.post(`/bank/review/similarity/${resultId}/decisions`, data),
 };
 
 // ─── Auth endpoints ───────────────────────────────────────────────────────────

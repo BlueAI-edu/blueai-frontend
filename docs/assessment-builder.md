@@ -18,12 +18,13 @@ Page: `src/pages/EnhancedAssessmentBuilderPage.js`. Components: `src/components/
 |---|---|---|
 | Upload a file | `ImportFromFile.js` (modal) | `handleImportFromFile` |
 | Generate with AI | `AIBulkGenerator.js` (modal) | `handleAIBulkGenerate` |
-| Question bank | `QuestionBankPicker.js` (modal) | `handleAddFromBank` |
+| BlueAI bank | `BankQuestionPanel.js` (side panel, QB-08) | its own path: locked copies of reviewed bank versions |
+| My saved questions | `QuestionBankPicker.js` (modal) | `handleAddFromBank` |
 | Write my own | a blank question | `addQuestion` |
 
-All of them append through one function, `appendQuestions`, which numbers the new questions on from the existing ones.
+All of them except the BlueAI bank append through one function, `appendQuestions`, which numbers the new questions on from the existing ones.
 
-A tile only shows when its handler is passed and `isSourceAvailable(source, mode)` allows it. Today the bank is hidden in GCSE Structured, because bank questions lose their parts until backend #393 lands. To add a source: add it to `SOURCES` in `QuestionSourcePicker.js`, pass its handler from the page, and append through `appendQuestions`.
+A tile only shows when its handler is passed and `isSourceAvailable(source, mode)` allows it. Today saved questions are hidden in GCSE Structured, because they lose their parts on the way in. The BlueAI bank shows in GCSE Structured and Summative only. To add a source: add it to `SOURCES` in `QuestionSourcePicker.js`, pass its handler from the page, and append through `appendQuestions`.
 
 ## Step counter (#181)
 

@@ -14,12 +14,28 @@ const QuestionSidebar = ({
   submitting,
   isSaving,
   answerProgress,
+  // 'rail': the desktop column (default). 'drawer': the phone slide-over panel, with a close button.
+  variant = 'rail',
+  onClose,
+  closeButtonRef,
 }) => {
   const { answeredCount, totalItems } = answerProgress;
   const flaggedCount = flaggedQuestions.size;
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 p-4 flex flex-col h-screen sticky top-0">
+    <div className={variant === 'drawer'
+      ? 'w-[85vw] max-w-xs bg-white p-4 flex flex-col h-full shadow-xl'
+      : 'w-64 bg-white border-r border-gray-200 p-4 flex flex-col h-screen sticky top-0'}>
+      {variant === 'drawer' && (
+        <div className="flex justify-end -mt-1 -mr-1 mb-1">
+          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close question list"
+                  className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-600">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
       <div className="mb-6">
         <h2 className="text-lg font-bold text-gray-900 mb-1">{assessment.title}</h2>
         <p className="text-sm text-gray-600">{assessment.subject}</p>

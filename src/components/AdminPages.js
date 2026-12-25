@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '@/config';
 import { handleApiError } from '@/lib/handle-error';
@@ -7,6 +7,9 @@ import { Navbar } from './Navbar';
 import { LoadingSpinner } from '@/components/common';
 import { EntraConnectorPanel } from './EntraConnectorPanel';
 import { ExtractionCorrectionsPanel } from './ExtractionCorrectionsPanel';
+import { QuestionBankImportPanel } from './QuestionBankImportPanel';
+import { BankAdminControls } from './bank/BankAdminControls';
+import { BankOriginalityPanel } from './bank/BankOriginalityPanel';
 
 const ACCOUNT_TYPES = ['free_tester', 'beta_tester', 'paid', 'extended', 'pilot', 'internal'];
 const ACCOUNT_TYPE_LABELS = {
@@ -432,7 +435,14 @@ function OrganisationsTab() {
 }
 
 export const AdminDashboard = ({ user }) => {
-  const [activeTab, setActiveTab] = useState('teachers');
+  // The open tab lives in the URL (?tab=bank) so Back from a question bank page returns to it.
+  const ADMIN_TABS = ['teachers', 'assessments', 'usage', 'activity', 'organisations', 'bank'];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const activeTab = ADMIN_TABS.includes(urlTab) ? urlTab : 'teachers';
+  const setActiveTab = useCallback((id) => {
+    setSearchParams(id === 'teachers' ? {} : { tab: id }, { replace: true });
+  }, [setSearchParams]);
   const [teachers, setTeachers] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [usageData, setUsageData] = useState([]);
@@ -553,6 +563,7 @@ export const AdminDashboard = ({ user }) => {
     { id: 'usage', label: 'Usage & Quotas' },
     { id: 'activity', label: 'Activity Log' },
     { id: 'organisations', label: 'Organisations' },
+    { id: 'bank', label: 'Question bank' },
   ];
 
   return (
@@ -1155,6 +1166,13 @@ export const AdminDashboard = ({ user }) => {
         )}
         {/* Organisations tab (#269 Phase A) */}
         {activeTab === 'organisations' && <OrganisationsTab />}
+        {activeTab === 'bank' && (
+          <>
+            <QuestionBankImportPanel allowShared />
+            <BankAdminControls />
+            <BankOriginalityPanel />
+          </>
+        )}
       </div>
 
       {editingEntry && (

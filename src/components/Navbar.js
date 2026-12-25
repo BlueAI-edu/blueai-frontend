@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { authApi } from '@/services/api';
+import { authApi, bankTrialApi } from '@/services/api';
 import { BlueAILogo } from '../components/ui/BlueAI-logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useHasNewSubmissions } from '@/hooks/useHasNewSubmissions';
@@ -26,6 +26,8 @@ import {
   LogOut,
   User,
   HelpCircle,
+  Library,
+  PenLine,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -33,10 +35,28 @@ const NAV_ITEMS = [
   { label: 'Assessments', path: '/teacher/assessments', icon: ClipboardList },
   { label: 'Classes', path: '/teacher/classes', icon: Users },
   { label: 'Questions', path: '/teacher/questions', icon: FileQuestion },
+  { label: 'Question bank', path: '/teacher/bank', icon: Library },
   { label: 'Marking', path: '/teacher/ocr-upload', icon: CheckSquare },
   { label: 'Analytics', path: '/teacher/analytics', icon: BarChart3 },
   { label: 'Help', path: '/teacher/help', icon: HelpCircle },
 ];
+
+// QB-11: shown only to teachers holding a trial marker or adjudicator grant (GET /bank/trials/me).
+const TRIAL_ITEM = { label: 'Trial marking', path: '/bank/trials/marking', icon: PenLine };
+
+function useTrialGrants(role) {
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    if (role !== 'teacher' && role !== 'admin') return undefined;
+    let live = true;
+    const call = bankTrialApi?.getMe?.();   // tolerate test doubles of the api module that lack it
+    if (call && typeof call.then === 'function') {
+      call.then((r) => { if (live) setHas((r?.data?.grants || []).length > 0); }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, [role]);
+  return has;
+}
 
 const getInitials = (name) => {
   if (!name) return '?';
@@ -52,6 +72,8 @@ export const Navbar = ({ user, onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const hasNewSubmissions = useHasNewSubmissions();
+  const hasTrialGrant = useTrialGrants(user?.role);
+  const navItems = hasTrialGrant ? [...NAV_ITEMS, TRIAL_ITEM] : NAV_ITEMS;
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileRef = useRef(null);
 
@@ -106,8 +128,8 @@ export const Navbar = ({ user, onLogout }) => {
               </button>
 
               {/* Desktop Nav Links */}
-              <nav className="hidden lg:flex items-center gap-1" data-testid="nav-links">
-                {NAV_ITEMS.map(({ label, path, icon: Icon }) => {
+              <nav className="hidden xl:flex items-center gap-1" data-testid="nav-links">
+                {navItems.map(({ label, path, icon: Icon }) => {
                   const active = isActive(path);
 
                   return (
@@ -216,7 +238,7 @@ export const Navbar = ({ user, onLogout }) => {
               {/* Mobile hamburger */}
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
-                className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                className="xl:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                 data-testid="nav-mobile-toggle"
               >
                 {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -229,7 +251,7 @@ export const Navbar = ({ user, onLogout }) => {
       {/* ── Mobile Nav Overlay ── */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 xl:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <div
@@ -238,7 +260,7 @@ export const Navbar = ({ user, onLogout }) => {
             onClick={(e) => e.stopPropagation()}
           >
             <nav className="px-4 py-3 space-y-1" data-testid="mobile-nav-links">
-              {NAV_ITEMS.map(({ label, path, icon: Icon }) => {
+              {navItems.map(({ label, path, icon: Icon }) => {
                 const active = isActive(path);
                 return (
                   <button

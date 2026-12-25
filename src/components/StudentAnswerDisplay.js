@@ -1,3 +1,4 @@
+import { BANK_RESPONSE, bankFieldLabel, bankResponseHasAnswer, describeField } from '../lib/bank-response';
 import LaTeXRenderer from './LaTeXRenderer';
 import GraphPlotInput from './GraphPlotInput';
 import DiagramLabelInput from './DiagramLabelInput';
@@ -21,7 +22,38 @@ import DiagramLabelInput from './DiagramLabelInput';
  *   stimulus — the question/part's stimulusBlock (needed to render
  *              diagram_labels answers, which don't embed the image)
  */
-const StudentAnswerDisplay = ({ answer, stimulus }) => {
+/**
+ * QB-05: a question-bank part's answer, one line per field in the order the part declares them,
+ * with its unit. Fields the part does not declare (or unknown shapes) are still listed, raw.
+ */
+const BankResponseDisplay = ({ response, part }) => {
+  const fields = response.fields || {};
+  const declared = (part?.responses || []).filter((r) => r.id in fields);
+  const extra = Object.keys(fields).filter((id) => !declared.some((r) => r.id === id));
+  const rows = [...declared.map((r) => [r.id, r]), ...extra.map((id) => [id, null])];
+  if (!rows.length || !bankResponseHasAnswer(response)) {
+    return <p className="text-gray-500 italic text-sm">No answer provided</p>;
+  }
+  return (
+    <dl className="space-y-1 text-sm" data-testid="bank-response-display">
+      {rows.map(([id, r]) => {
+        const { text, known } = describeField(fields[id]);
+        const unit = r?.type === 'number' && r.unit && text ? ` ${r.unit}` : '';
+        return (
+          <div key={id} className="flex flex-wrap gap-2">
+            <dt className="font-medium text-gray-600">{r ? bankFieldLabel(r, part.responses.indexOf(r), part.responses, { forTeacher: true }) : id}:</dt>
+            <dd className="whitespace-pre-wrap text-gray-900">
+              {text ? `${text}${unit}` : <span className="italic text-gray-500">(blank)</span>}
+              {!known && <span className="ml-2 text-xs text-amber-700">(unrecognised answer format, shown as stored)</span>}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+};
+
+const StudentAnswerDisplay = ({ answer, stimulus, part }) => {
   if (!answer) {
     return <p className="text-gray-500 italic text-sm">No answer provided</p>;
   }
@@ -35,6 +67,10 @@ const StudentAnswerDisplay = ({ answer, stimulus }) => {
     }
   } else if (typeof answer === 'object') {
     parsed = answer;
+  }
+
+  if (parsed?._type === BANK_RESPONSE) {
+    return <BankResponseDisplay response={parsed} part={part} />;
   }
 
   if (parsed?._type === 'drawing' && parsed.imageData) {

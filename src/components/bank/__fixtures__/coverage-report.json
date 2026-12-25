@@ -1,0 +1,882 @@
+{
+  "header": {
+    "report_version": "1.1.0",
+    "generated_at": "2026-12-18T00:00:00Z",
+    "source": "database",
+    "scope_key": "shared",
+    "checker_version": "1.3.0",
+    "schema_versions": {
+      "0.1": 3
+    },
+    "capabilities_version": "3",
+    "extractor_version": "1",
+    "config": {
+      "version": "test",
+      "sha256": "sha"
+    },
+    "reference_sets": [
+      {
+        "kind": "atoms",
+        "framework": "AQA-8463",
+        "source_version": "0.1",
+        "path": "knowledge/a.json",
+        "content_hash": "a"
+      },
+      {
+        "kind": "specpoints",
+        "framework": "AQA-8463",
+        "source_version": "t",
+        "path": "specpoints/s.json",
+        "content_hash": "s"
+      }
+    ],
+    "corpus_digest": "66c7fcfa95643deb7ddfcf4f24a73a83aede96bea29a3d43b4c7eacbc2f48b7e",
+    "statement": "Coverage describes what the bank contains. It does not review, trial or verify any question."
+  },
+  "excluded": {
+    "count": 1,
+    "questions": [
+      {
+        "question_id": "PHY-0004",
+        "workflow": "archived"
+      }
+    ]
+  },
+  "totals": {
+    "questions": 3,
+    "families": 2,
+    "parts": 5,
+    "marks": 15,
+    "root_questions": 2,
+    "root_parts": 4,
+    "root_marks": 12,
+    "variant_families": [
+      {
+        "root": "PHY-0002",
+        "variants": [
+          "PHY-0003"
+        ]
+      }
+    ],
+    "declared_total_mismatches": [],
+    "point_sum_mismatches": []
+  },
+  "status": {
+    "available": true,
+    "source_says": {
+      "label": "What the question files claim. Never counted as status.",
+      "counts": {
+        "checked": 2,
+        "reviewed": 1
+      }
+    },
+    "denominator_questions": 3,
+    "flags": {
+      "checked": {
+        "questions": 3,
+        "marks": 15
+      },
+      "reviewed": {
+        "questions": 1,
+        "marks": 5
+      },
+      "trialled": {
+        "questions": 0,
+        "marks": 0
+      },
+      "calibrated": {
+        "questions": 0,
+        "marks": 0
+      },
+      "verified": {
+        "questions": 0,
+        "marks": 0
+      }
+    },
+    "workflow": {
+      "archived": 1,
+      "draft": 3
+    },
+    "assignment_blocked": {
+      "questions": 1,
+      "marks": 7,
+      "question_ids": [
+        "PHY-0001"
+      ]
+    },
+    "stale_check": {
+      "current_checker": "1.3.0",
+      "count": 1,
+      "questions": [
+        {
+          "question_id": "PHY-0002",
+          "checker_version": "1.2.0"
+        }
+      ]
+    },
+    "calibration": {
+      "calibrated": {
+        "questions": 0,
+        "question_ids": []
+      },
+      "calibration_stale": {
+        "questions": 1,
+        "question_ids": [
+          "PHY-0003"
+        ]
+      },
+      "calibration_failed": {
+        "questions": 0,
+        "question_ids": []
+      },
+      "trialled": {
+        "questions": 0,
+        "question_ids": []
+      }
+    }
+  },
+  "ao": {
+    "denominator": 15,
+    "target_label": "Pilot planning targets",
+    "rows": [
+      {
+        "key": "AO1",
+        "marks": 3,
+        "percent": 20,
+        "target": 40,
+        "gap": -20
+      },
+      {
+        "key": "AO2",
+        "marks": 10,
+        "percent": 67,
+        "target": 40,
+        "gap": 27
+      },
+      {
+        "key": "AO3",
+        "marks": 2,
+        "percent": 13,
+        "target": 20,
+        "gap": -7
+      }
+    ]
+  },
+  "demand": {
+    "denominator": 15,
+    "label": "Estimated demand (author estimate)",
+    "rows": [
+      {
+        "key": "D2",
+        "marks": 15,
+        "percent": 100
+      }
+    ]
+  },
+  "tier": {
+    "denominator": 15,
+    "note": "Tier is recorded per question; no part is marked Higher-only.",
+    "higher_only_parts": [],
+    "rows": [
+      {
+        "key": "foundation",
+        "marks": 7,
+        "percent": 47
+      },
+      {
+        "key": "both",
+        "marks": 8,
+        "percent": 53
+      },
+      {
+        "key": "higher",
+        "marks": 0,
+        "percent": 0
+      }
+    ],
+    "ao_by_tier": {
+      "foundation": {
+        "AO1": 3,
+        "AO2": 4
+      },
+      "both": {
+        "AO2": 6,
+        "AO3": 2
+      },
+      "higher": {}
+    }
+  },
+  "command_words": {
+    "denominator": 15,
+    "rows": [
+      {
+        "key": "calculate",
+        "marks": 15,
+        "percent": 100
+      }
+    ]
+  },
+  "maths": {
+    "denominator": 15,
+    "by_rule": {
+      "marks": 15,
+      "percent": 100,
+      "rule_types": [
+        "line_fit",
+        "method",
+        "numeric",
+        "plot"
+      ],
+      "basis": "Marks of mark points whose marking rule is a maths rule"
+    },
+    "cross_checks": [
+      {
+        "key": "parts with an AQA maths-skill code",
+        "marks": 0,
+        "percent": 0
+      },
+      {
+        "key": "parts with a maths skill label",
+        "marks": 0,
+        "percent": 0
+      },
+      {
+        "key": "parts with a numeric answer",
+        "marks": 10,
+        "percent": 67
+      }
+    ],
+    "disagreements": [
+      {
+        "question_id": "PHY-0001",
+        "part": "a",
+        "marks": 3,
+        "maths_marks_by_rule": 3,
+        "ms_codes": [],
+        "labels": [],
+        "numeric_answer": false,
+        "issue": "Maths marks by marking rule, but no maths-skill code or label"
+      },
+      {
+        "question_id": "PHY-0001",
+        "part": "b",
+        "marks": 4,
+        "maths_marks_by_rule": 4,
+        "ms_codes": [],
+        "labels": [],
+        "numeric_answer": true,
+        "issue": "Maths marks by marking rule, but no maths-skill code or label"
+      },
+      {
+        "question_id": "PHY-0002",
+        "part": "a",
+        "marks": 2,
+        "maths_marks_by_rule": 2,
+        "ms_codes": [],
+        "labels": [],
+        "numeric_answer": false,
+        "issue": "Maths marks by marking rule, but no maths-skill code or label"
+      },
+      {
+        "question_id": "PHY-0002",
+        "part": "b",
+        "marks": 3,
+        "maths_marks_by_rule": 3,
+        "ms_codes": [],
+        "labels": [],
+        "numeric_answer": true,
+        "issue": "Maths marks by marking rule, but no maths-skill code or label"
+      },
+      {
+        "question_id": "PHY-0003",
+        "part": "a",
+        "marks": 3,
+        "maths_marks_by_rule": 3,
+        "ms_codes": [],
+        "labels": [],
+        "numeric_answer": true,
+        "issue": "Maths marks by marking rule, but no maths-skill code or label"
+      }
+    ]
+  },
+  "spec_points": {
+    "note": "Marks incidences count a question once per spec point it is tagged with, so their sum is more than the total marks.",
+    "incidence_total": 15,
+    "rows": [
+      {
+        "framework": "AQA-8463",
+        "ref": "4.1.1.4",
+        "summary": "Power (energy)",
+        "flags": [],
+        "known": true,
+        "cross_topic": true,
+        "questions": 0,
+        "question_ids": [],
+        "marks_incidence": 0,
+        "marks_by_tier": {
+          "foundation": 0,
+          "both": 0,
+          "higher": 0
+        },
+        "open_to_foundation": 0,
+        "open_to_higher": 0,
+        "ao3_marks": 0
+      },
+      {
+        "framework": "AQA-8463",
+        "ref": "4.2.1.1",
+        "summary": "Symbols",
+        "flags": [],
+        "known": true,
+        "cross_topic": false,
+        "questions": 1,
+        "question_ids": [
+          "PHY-0001"
+        ],
+        "marks_incidence": 7,
+        "marks_by_tier": {
+          "foundation": 7,
+          "both": 0,
+          "higher": 0
+        },
+        "open_to_foundation": 1,
+        "open_to_higher": 0,
+        "ao3_marks": 0
+      },
+      {
+        "framework": "AQA-8463",
+        "ref": "4.2.1.2",
+        "summary": "Charge and current",
+        "flags": [],
+        "known": true,
+        "cross_topic": false,
+        "questions": 0,
+        "question_ids": [],
+        "marks_incidence": 0,
+        "marks_by_tier": {
+          "foundation": 0,
+          "both": 0,
+          "higher": 0
+        },
+        "open_to_foundation": 0,
+        "open_to_higher": 0,
+        "ao3_marks": 0
+      },
+      {
+        "framework": "AQA-8463",
+        "ref": "4.2.1.3",
+        "summary": "V = I R",
+        "flags": [
+          "required_practical"
+        ],
+        "known": true,
+        "cross_topic": false,
+        "questions": 2,
+        "question_ids": [
+          "PHY-0002",
+          "PHY-0003"
+        ],
+        "marks_incidence": 8,
+        "marks_by_tier": {
+          "foundation": 0,
+          "both": 8,
+          "higher": 0
+        },
+        "open_to_foundation": 2,
+        "open_to_higher": 2,
+        "ao3_marks": 2
+      }
+    ],
+    "unknown_tags": []
+  },
+  "knowledge": {
+    "core_total": 3,
+    "core_assessed": 2,
+    "core_prerequisite_only": [
+      "EL-A-011"
+    ],
+    "core_not_linked": [],
+    "enrichment": [
+      {
+        "atom": "EL-A-099",
+        "spec_ref": "4.2.1.4",
+        "statement": "Enrichment",
+        "assessed_parts": 0,
+        "prerequisite_parts": 0,
+        "reason": "Not required",
+        "source": "VERIFICATION.md §2"
+      }
+    ],
+    "rule": "An atom is assessed when its spec point is among the question's spec tags; otherwise it is a probable prerequisite for a reviewer to confirm.",
+    "note": "Marks are incidences: a part linked to two atoms counts towards both.",
+    "atoms": [
+      {
+        "atom": "EL-A-001",
+        "spec_ref": "4.2.1.1",
+        "statement": "Symbols",
+        "core": true,
+        "assessed_parts": 1,
+        "assessed_marks": 3,
+        "prerequisite_parts": 0,
+        "prerequisite_marks": 0
+      },
+      {
+        "atom": "EL-A-011",
+        "spec_ref": "4.2.1.2",
+        "statement": "Current",
+        "core": true,
+        "assessed_parts": 0,
+        "assessed_marks": 0,
+        "prerequisite_parts": 4,
+        "prerequisite_marks": 12
+      },
+      {
+        "atom": "EL-A-020",
+        "spec_ref": "4.2.1.3",
+        "statement": "V = I R",
+        "core": true,
+        "assessed_parts": 1,
+        "assessed_marks": 3,
+        "prerequisite_parts": 0,
+        "prerequisite_marks": 0
+      },
+      {
+        "atom": "EL-A-099",
+        "spec_ref": "4.2.1.4",
+        "statement": "Enrichment",
+        "core": false,
+        "assessed_parts": 0,
+        "assessed_marks": 0,
+        "prerequisite_parts": 0,
+        "prerequisite_marks": 0
+      }
+    ],
+    "prerequisite_links": [
+      {
+        "question_id": "PHY-0001",
+        "part": "b",
+        "atom": "EL-A-011",
+        "atom_spec_ref": "4.2.1.2",
+        "question_spec_refs": [
+          "4.2.1.1"
+        ]
+      },
+      {
+        "question_id": "PHY-0002",
+        "part": "a",
+        "atom": "EL-A-011",
+        "atom_spec_ref": "4.2.1.2",
+        "question_spec_refs": [
+          "4.2.1.3"
+        ]
+      },
+      {
+        "question_id": "PHY-0002",
+        "part": "b",
+        "atom": "EL-A-011",
+        "atom_spec_ref": "4.2.1.2",
+        "question_spec_refs": [
+          "4.2.1.3"
+        ]
+      },
+      {
+        "question_id": "PHY-0003",
+        "part": "a",
+        "atom": "EL-A-011",
+        "atom_spec_ref": "4.2.1.2",
+        "question_spec_refs": [
+          "4.2.1.3"
+        ]
+      }
+    ],
+    "unknown_atoms": []
+  },
+  "practical": {
+    "basis": "Inferred from skill labels on questions tagged with a required-practical spec point. A reviewer confirms each row.",
+    "required_practical_spec_points": [
+      "AQA-8463 4.2.1.3"
+    ],
+    "questions_considered": [
+      "PHY-0002",
+      "PHY-0003"
+    ],
+    "stages": {
+      "method": {
+        "parts": 0,
+        "marks": 0,
+        "items": []
+      },
+      "analysis": {
+        "parts": 1,
+        "marks": 2,
+        "items": [
+          {
+            "question_id": "PHY-0002",
+            "part": "a",
+            "marks": 2,
+            "ao": "AO3",
+            "skills": [
+              "plot graph"
+            ]
+          }
+        ]
+      },
+      "evaluation": {
+        "parts": 0,
+        "marks": 0,
+        "items": []
+      }
+    }
+  },
+  "modalities": {
+    "note": "Marks are those of parts that contain the answer type; a part with two types counts for both.",
+    "rows": [
+      {
+        "type": "number",
+        "status": "supported",
+        "reason": "",
+        "parts": 3,
+        "marks": 10
+      },
+      {
+        "type": "matching",
+        "status": "blocked",
+        "reason": "Matching answers (joining items in two lists) can't be given here yet.",
+        "parts": 1,
+        "marks": 3
+      },
+      {
+        "type": "plot_graph",
+        "status": "adaptation_required",
+        "reason": "Plotting a graph here needs an approved version of this part that BlueAI can mark and that works without a mouse.",
+        "parts": 1,
+        "marks": 2
+      }
+    ],
+    "not_supported_marks": 5,
+    "questions": [
+      {
+        "question_id": "PHY-0001",
+        "parts": [
+          {
+            "part": "a",
+            "types": [
+              "matching"
+            ],
+            "marks": 3
+          }
+        ],
+        "marks": 3
+      },
+      {
+        "question_id": "PHY-0002",
+        "parts": [
+          {
+            "part": "a",
+            "types": [
+              "plot_graph"
+            ],
+            "marks": 2
+          }
+        ],
+        "marks": 2
+      }
+    ]
+  },
+  "figures": {
+    "total": 1,
+    "by_kind": {
+      "circuit": 1
+    },
+    "interactive": [],
+    "missing_files": [],
+    "missing_alt_text": [],
+    "alt_text_rule": "Decorative figures and tables (rendered as text) need no alt text."
+  },
+  "completeness": {
+    "rule": "Complete = no checker error, no missing figure file and no missing alt text. It says nothing about review.",
+    "check_note": null,
+    "complete": 3,
+    "of": 3,
+    "rows": [
+      {
+        "question_id": "PHY-0001",
+        "check_outcome": "pass",
+        "checker_version": "1.3.0",
+        "errors": 0,
+        "warnings": 0,
+        "unsupported_marks": 3,
+        "missing_figures": 0,
+        "missing_alt_text": 0,
+        "review_notes": 0,
+        "parts_without_worked_solution": 0,
+        "complete": true
+      },
+      {
+        "question_id": "PHY-0002",
+        "check_outcome": "pass",
+        "checker_version": "1.2.0",
+        "errors": 0,
+        "warnings": 0,
+        "unsupported_marks": 2,
+        "missing_figures": 0,
+        "missing_alt_text": 0,
+        "review_notes": 0,
+        "parts_without_worked_solution": 0,
+        "complete": true
+      },
+      {
+        "question_id": "PHY-0003",
+        "check_outcome": "pass",
+        "checker_version": "1.3.0",
+        "errors": 0,
+        "warnings": 0,
+        "unsupported_marks": 0,
+        "missing_figures": 0,
+        "missing_alt_text": 0,
+        "review_notes": 0,
+        "parts_without_worked_solution": 0,
+        "complete": true
+      }
+    ]
+  },
+  "roles": {
+    "counts": {
+      "assessment (no role recorded)": 3
+    },
+    "follow_up_questions": 0,
+    "follow_up_priorities": [
+      {
+        "objective": "current used up"
+      }
+    ],
+    "note": "Bank questions carry no objective tag for follow-up work yet, so priorities are listed, not matched."
+  },
+  "demand_facility": {
+    "note": "Estimated demand and empirical facility are separate measures and are never combined.",
+    "rows": [
+      {
+        "question_id": "PHY-0001",
+        "estimated_demand": {
+          "D2": 7
+        },
+        "demand_source": "author estimate",
+        "trial_records": 0,
+        "calibration_records": 0,
+        "empirical_facility": null,
+        "empirical": null,
+        "facility_note": "No trial data. Empirical facility comes from trial evidence (QB-11); it is never estimated here."
+      },
+      {
+        "question_id": "PHY-0002",
+        "estimated_demand": {
+          "D2": 5
+        },
+        "demand_source": "author estimate",
+        "trial_records": 0,
+        "calibration_records": 0,
+        "empirical_facility": 0.5,
+        "empirical": {
+          "report_id": "rep-1",
+          "generated_at": "2026-12-01T10:00:00+00:00",
+          "outcome": "pass",
+          "marker_current": true,
+          "parts": [
+            {
+              "part_label": "a",
+              "max_marks": 2,
+              "n": 34,
+              "facility": 0.6176,
+              "distribution": {
+                "0": 6,
+                "1": 14,
+                "2": 14
+              }
+            },
+            {
+              "part_label": "b",
+              "max_marks": 3,
+              "n": 31,
+              "facility": 0.4194,
+              "distribution": {
+                "0": 8,
+                "1": 9,
+                "2": 8,
+                "3": 6
+              }
+            }
+          ],
+          "question_facility": 0.5
+        },
+        "facility_note": "From the calibration report of 2026-12-01 (outcome pass, current marker); teacher reference marks, at least 31 answers per part. Estimated demand is unchanged."
+      },
+      {
+        "question_id": "PHY-0003",
+        "estimated_demand": {
+          "D2": 3
+        },
+        "demand_source": "author estimate",
+        "trial_records": 1,
+        "calibration_records": 0,
+        "empirical_facility": null,
+        "empirical": null,
+        "facility_note": "No trial data. Empirical facility comes from trial evidence (QB-11); it is never estimated here."
+      }
+    ]
+  },
+  "shortages": [
+    {
+      "code": "AO_BELOW_TARGET",
+      "area": "AO1",
+      "measure": "AO1 share of marks",
+      "value": "20%",
+      "target_or_threshold": "40% (more than 5 points under)",
+      "basis": "pilot target",
+      "items": []
+    },
+    {
+      "code": "AO_BELOW_TARGET",
+      "area": "AO3",
+      "measure": "AO3 share of marks",
+      "value": "13%",
+      "target_or_threshold": "20% (more than 5 points under)",
+      "basis": "pilot target",
+      "items": []
+    },
+    {
+      "code": "TIER_SPEC_GAP",
+      "area": "4.2.1.1 Symbols",
+      "measure": "questions open to Higher tier",
+      "value": 0,
+      "target_or_threshold": "at least 1",
+      "basis": "coverage rule",
+      "items": [
+        "PHY-0001"
+      ]
+    },
+    {
+      "code": "NO_AO3_FOR_SPEC",
+      "area": "4.2.1.1 Symbols",
+      "measure": "AO3 marks",
+      "value": 0,
+      "target_or_threshold": "more than 0",
+      "basis": "coverage rule",
+      "items": [
+        "PHY-0001"
+      ]
+    },
+    {
+      "code": "TIER_SPEC_GAP",
+      "area": "4.2.1.2 Charge and current",
+      "measure": "questions open to Foundation tier",
+      "value": 0,
+      "target_or_threshold": "at least 1",
+      "basis": "coverage rule",
+      "items": []
+    },
+    {
+      "code": "TIER_SPEC_GAP",
+      "area": "4.2.1.2 Charge and current",
+      "measure": "questions open to Higher tier",
+      "value": 0,
+      "target_or_threshold": "at least 1",
+      "basis": "coverage rule",
+      "items": []
+    },
+    {
+      "code": "NO_AO3_FOR_SPEC",
+      "area": "4.2.1.2 Charge and current",
+      "measure": "AO3 marks",
+      "value": 0,
+      "target_or_threshold": "more than 0",
+      "basis": "coverage rule",
+      "items": []
+    },
+    {
+      "code": "PRACTICAL_STAGE",
+      "area": "Practical method",
+      "measure": "inferred parts on practical method",
+      "value": 0,
+      "target_or_threshold": "at least 1",
+      "basis": "coverage rule",
+      "items": []
+    },
+    {
+      "code": "PRACTICAL_STAGE",
+      "area": "Practical evaluation",
+      "measure": "inferred parts on practical evaluation",
+      "value": 0,
+      "target_or_threshold": "at least 1",
+      "basis": "coverage rule",
+      "items": []
+    },
+    {
+      "code": "CORE_ATOM_NOT_ASSESSED",
+      "area": "Knowledge",
+      "measure": "core atoms not assessed directly",
+      "value": 1,
+      "target_or_threshold": 0,
+      "basis": "coverage rule",
+      "items": [
+        "EL-A-011"
+      ]
+    },
+    {
+      "code": "MODALITY_BLOCKED",
+      "area": "Answer types",
+      "measure": "marks in parts with a blocked or adaptation-required answer type",
+      "value": 5,
+      "target_or_threshold": 0,
+      "basis": "coverage rule",
+      "items": [
+        "PHY-0001",
+        "PHY-0002"
+      ]
+    },
+    {
+      "code": "NOT_REVIEWED",
+      "area": "Review",
+      "measure": "questions with no current expert review",
+      "value": 2,
+      "target_or_threshold": 0,
+      "basis": "coverage rule",
+      "items": [
+        "PHY-0001",
+        "PHY-0003"
+      ]
+    },
+    {
+      "code": "CALIBRATION_STALE",
+      "area": "Calibration",
+      "measure": "questions calibrated with an earlier marker",
+      "value": 1,
+      "target_or_threshold": 0,
+      "basis": "current marker",
+      "items": [
+        "PHY-0003"
+      ]
+    },
+    {
+      "code": "STALE_CHECK",
+      "area": "Checks",
+      "measure": "questions last checked by an older checker than 1.3.0",
+      "value": 1,
+      "target_or_threshold": 0,
+      "basis": "coverage rule",
+      "items": [
+        "PHY-0002"
+      ]
+    },
+    {
+      "code": "NO_FOLLOW_UP",
+      "area": "Follow-up",
+      "measure": "follow-up questions for the priority objectives",
+      "value": 0,
+      "target_or_threshold": "at least 1 per objective",
+      "basis": "coverage rule",
+      "items": [
+        "current used up"
+      ]
+    }
+  ]
+}

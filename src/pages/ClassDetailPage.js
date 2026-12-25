@@ -8,6 +8,7 @@ import AddStudentModal from '@/components/classes/AddStudentModal';
 import EditClassModal from '@/components/classes/EditClassModal';
 import AssignAssessmentModal from '@/components/classes/AssignAssessmentModal';
 import ClassAnalyticsTab from '@/components/classes/ClassAnalyticsTab';
+import { AssignmentMeta } from '@/components/homework/AssignmentMeta';
 import { PageLoader, LoadingSpinner } from '@/components/common';
 
 export const ClassDetailPage = ({ user }) => {
@@ -337,6 +338,7 @@ export const ClassDetailPage = ({ user }) => {
                           }`}>
                             {assignment.status === 'open' ? 'Open' : 'Closed'}
                           </span>
+                          <AssignmentMeta assignment={assignment} onChanged={loadAssignments} />
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
                           {assignment.submission_count} submitted · {assignment.marked_count} marked

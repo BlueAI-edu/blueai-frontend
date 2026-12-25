@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { getActiveInput } from '@/lib/active-input';
 
 /**
  * MathsliveKeyboardPanel
@@ -60,7 +61,15 @@ const MathsliveKeyboardPanel = ({
   };
 
   // ── Symbol insertion ─────────────────────────────────────────────────────────
-  const insert = (latexCmd) => mathfieldRef?.current?.insertSymbol?.(latexCmd);
+  // Into the field the student used last (lib/active-input.js): LaTeX for a maths field, the
+  // plain character for a text-mode field. Falls back to the shared ref for older callers.
+  const insert = ({ latex, text }) => {
+    const target = getActiveInput();
+    const plain = text ?? PLAIN_TEXT[latex];
+    if (target?.insertLatex) return target.insertLatex(latex);
+    if (target?.insertText) return plain ? target.insertText(plain) : undefined;
+    return mathfieldRef?.current?.insertSymbol?.(latex);
+  };
 
   if (!shown) return null;
 
@@ -135,11 +144,15 @@ const MathsliveKeyboardPanel = ({
               <div key={group.label}>
                 <p className="text-[10px] uppercase tracking-wide text-gray-400 mb-1.5">{group.label}</p>
                 <div className="grid grid-cols-4 gap-1.5">
-                  {group.symbols.map(({ display, latex, title }) => (
+                  {group.symbols.map(({ display, latex, title, text }) => (
                     <button
                       key={latex}
+                      type="button"
                       title={title}
-                      onMouseDown={(e) => { e.preventDefault(); insert(latex); }}
+                      aria-label={title}
+                      // mousedown keeps focus in the answer field; click (mouse, Enter or Space) inserts
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => insert({ latex, text })}
                       className="h-10 rounded border border-gray-200 bg-gray-50 hover:bg-blue-50 hover:border-blue-300 text-sm font-mono text-gray-800 transition-colors"
                     >
                       {display}
@@ -245,6 +258,14 @@ const QUESTION_TYPE_LABELS = {
   ALGEBRA: 'Full math',
 };
 
+// What a symbol inserts into a plain-text (text-mode) answer. Symbols without an entry insert
+// nothing there (a fraction or root template has no plain-text form).
+const PLAIN_TEXT = {
+  '+': '+', '-': '-', '\\times': '×', '\\div': '÷', '=': '=', '\\ne': '≠', '<': '<', '>': '>',
+  '^2': '²', '(': '(', ')': ')', '\\pi': 'π', '\\theta': 'θ', '\\phi': 'φ', '\\alpha': 'α',
+  '\\beta': 'β', '\\lambda': 'λ', '\\mu': 'μ', '\\sigma': 'σ', '\\Omega': 'Ω', '^{\\circ}': '°',
+};
+
 function getSymbolGroups(questionType) {
   const basic = [
     {
@@ -280,11 +301,23 @@ function getSymbolGroups(questionType) {
     },
   ];
 
-  if (questionType === 'NUMERIC') return basic.slice(0, 1);
-  if (questionType === 'EXPRESSION') return basic;
+  // Science units, shown for every question type (Greek Letters is hidden for NUMERIC/EXPRESSION).
+  const units = {
+    label: 'Units',
+    symbols: [
+      { display: 'Ω',    latex: '\\Omega ',      title: 'Ohms (omega)', text: 'Ω' },
+      { display: 'μ',    latex: '\\mu ',         title: 'Micro (mu)',   text: 'μ' },
+      { display: '°',    latex: '^{\\circ} ',    title: 'Degrees',      text: '°' },
+      { display: '×10ⁿ', latex: '\\times10^{}',  title: 'Times ten to the power', text: '×10^' },
+    ],
+  };
+
+  if (questionType === 'NUMERIC') return [basic[0], units];
+  if (questionType === 'EXPRESSION') return [...basic, units];
 
   return [
     ...basic,
+    units,
     {
       label: 'Greek Letters',
       symbols: [
@@ -296,6 +329,7 @@ function getSymbolGroups(questionType) {
         { display: 'λ', latex: '\\lambda', title: 'Lambda' },
         { display: 'μ', latex: '\\mu',     title: 'Mu' },
         { display: 'σ', latex: '\\sigma',  title: 'Sigma' },
+        { display: 'Ω', latex: '\\Omega',  title: 'Omega' },
       ],
     },
     {

@@ -272,15 +272,19 @@ const NumberLineSVG = ({ diagram }) => {
 };
 
 // ── Table ─────────────────────────────────────────────────────────────────────
+// The caption is a real <caption> so screen readers announce it with the table (QB-05 §7).
+// Cell values are shown exactly as stored (0.50 stays 0.50).
 const TableDisplay = ({ diagram }) => (
   <div className="overflow-x-auto">
-    {diagram.caption && <p className="text-xs text-gray-500 mb-1 italic">{diagram.caption}</p>}
     <table className="border-collapse border border-gray-400 text-sm">
+      {diagram.caption && (
+        <caption className="caption-top text-left text-xs text-gray-600 mb-1 italic">{diagram.caption}</caption>
+      )}
       {diagram.headers && diagram.headers.length > 0 && (
         <thead>
           <tr>
             {diagram.headers.map((h, i) => (
-              <th key={i} className="border border-gray-400 bg-gray-100 px-3 py-1 font-medium text-left">{h}</th>
+              <th key={i} scope="col" className="border border-gray-400 bg-gray-100 px-3 py-1 font-medium text-left">{h}</th>
             ))}
           </tr>
         </thead>
@@ -289,7 +293,7 @@ const TableDisplay = ({ diagram }) => (
         {(diagram.rows || []).map((row, i) => (
           <tr key={i} className={i % 2 === 0 ? '' : 'bg-gray-50'}>
             {row.map((cell, j) => (
-              <td key={j} className="border border-gray-400 px-3 py-1">{cell}</td>
+              <td key={j} className="border border-gray-400 px-3 py-1">{cell === null || cell === undefined ? '' : String(cell)}</td>
             ))}
           </tr>
         ))}
@@ -327,7 +331,10 @@ const DiagramRenderer = ({ diagram, className = '' }) => {
         ) : (
           <img
             src={diagram.content}
-            alt={diagram.caption || 'Diagram'}
+            // QB-05: a dedicated altText wins over the visible caption; decorative images are
+            // hidden from screen readers. Blocks without these fields behave as before.
+            alt={diagram.decorative ? '' : (diagram.altText || diagram.caption || 'Diagram')}
+            aria-hidden={diagram.decorative ? 'true' : undefined}
             loading="lazy"
             className="max-w-full border rounded shadow-sm"
             style={{ height: 'auto', maxHeight: '480px', objectFit: 'contain', display: 'block' }}

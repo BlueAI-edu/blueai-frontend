@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import QuestionSourcePicker, { isSourceAvailable } from './QuestionSourcePicker';
 import AssessmentModeSelector, { PAST_PAPER_MODE } from './AssessmentModeSelector';
 
-const handlers = () => ({ onGenerate: jest.fn(), onBank: jest.fn(), onWrite: jest.fn() });
+const handlers = () => ({ onGenerate: jest.fn(), onBank: jest.fn(), onBlueaiBank: jest.fn(), onWrite: jest.fn() });
 
 describe('QuestionSourcePicker', () => {
   test('start view offers each working source and calls its handler', () => {
@@ -12,10 +12,12 @@ describe('QuestionSourcePicker', () => {
     render(<QuestionSourcePicker assessmentMode="SUMMATIVE_MULTI_QUESTION" {...h} />);
     expect(screen.getByText('Where do the questions come from?')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Generate with AI'));
-    fireEvent.click(screen.getByText('Question bank'));
+    fireEvent.click(screen.getByText('My saved questions'));
+    fireEvent.click(screen.getByText('BlueAI bank'));
     fireEvent.click(screen.getByText('Write my own'));
     expect(h.onGenerate).toHaveBeenCalled();
     expect(h.onBank).toHaveBeenCalled();
+    expect(h.onBlueaiBank).toHaveBeenCalled();
     expect(h.onWrite).toHaveBeenCalled();
   });
 
@@ -26,10 +28,19 @@ describe('QuestionSourcePicker', () => {
     expect(screen.getByText('Upload a file')).toBeInTheDocument();
   });
 
-  test('bank hidden for GCSE Structured until bank questions keep their parts', () => {
+  test('saved questions hidden for GCSE Structured until they keep their parts', () => {
     render(<QuestionSourcePicker assessmentMode="EXAM_STRUCTURED_GCSE_STYLE" {...handlers()} />);
-    expect(screen.queryByText('Question bank')).not.toBeInTheDocument();
+    expect(screen.queryByText('My saved questions')).not.toBeInTheDocument();
     expect(isSourceAvailable('bank', 'FORMATIVE_SINGLE_LONG_RESPONSE')).toBe(true);
+  });
+
+  test('BlueAI bank shows in GCSE Structured and Summative, not Formative', () => {
+    const { rerender } = render(<QuestionSourcePicker assessmentMode="EXAM_STRUCTURED_GCSE_STYLE" {...handlers()} />);
+    expect(screen.getByText('BlueAI bank')).toBeInTheDocument();
+    rerender(<QuestionSourcePicker assessmentMode="SUMMATIVE_MULTI_QUESTION" {...handlers()} />);
+    expect(screen.getByText('BlueAI bank')).toBeInTheDocument();
+    rerender(<QuestionSourcePicker assessmentMode="FORMATIVE_SINGLE_LONG_RESPONSE" {...handlers()} />);
+    expect(screen.queryByText('BlueAI bank')).not.toBeInTheDocument();
   });
 
   test('add-more row can disable writing with a reason', () => {

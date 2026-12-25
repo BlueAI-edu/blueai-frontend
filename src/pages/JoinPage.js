@@ -30,6 +30,10 @@ export const JoinPage = () => {
         setError('Invalid join code. Please check the code and try again.');
       } else if (msg === 'This assessment is now closed') {
         setError('This assessment is now closed. Contact your teacher.');
+      } else if (msg === 'The due date for this work has passed') {
+        setError('The due date for this work has passed. Contact your teacher.');
+      } else if (msg === 'This work was not set for you') {
+        setError('This work was set for other students in your class. Check the code with your teacher.');
       } else if (msg === 'You are not enrolled in this class') {
         setError('Your email address was not found in this class. Contact your teacher if this is incorrect.');
       } else {

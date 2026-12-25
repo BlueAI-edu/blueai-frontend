@@ -80,7 +80,7 @@ const QuestionBankPicker = ({ onQuestionsAdded, onCancel }) => {
   return (
     <div className="space-y-4">
       <div className="bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200 rounded-lg p-4">
-        <h3 className="font-semibold text-gray-900 mb-1">📚 Add from Question Bank</h3>
+        <h3 className="font-semibold text-gray-900 mb-1">📚 My saved questions</h3>
         <p className="text-sm text-gray-600">
           Select existing questions to reuse. Each one is copied into this assessment — you can
           still edit it afterwards without changing the original bank question.

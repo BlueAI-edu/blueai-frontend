@@ -12,10 +12,14 @@ import MathsliveKeyboardPanel from '../components/MathsliveKeyboardPanel';
 import GraphPlotInput from '../components/GraphPlotInput';
 import DiagramLabelInput from '../components/DiagramLabelInput';
 import StudentCalculator from '../components/StudentCalculator';
+import { BankFigure } from '../components/bank/attempt/BankFigure';
+import { BankPartResponses } from '../components/bank/attempt/BankPartResponses';
+import { publicApi } from '@/services/api';
 import EnhancedFeedbackView from '../components/EnhancedFeedbackView';
+import { KIND_LABELS, formatDue } from '@/components/homework/labels';
 import QuestionSidebar from '../components/QuestionSidebar';
 import SecurityOverlays from '../components/SecurityOverlays';
-import { useTimer } from '../hooks/use-timer';
+import { useTimer, formatTime } from '../hooks/use-timer';
 import { useFullscreenSecurity } from '../hooks/use-fullscreen-security';
 import { API } from '@/config';
 import { handleApiError } from '@/lib/handle-error';
@@ -27,6 +31,7 @@ export const EnhancedAttemptPage = () => {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(null);
   const [assessment, setAssessment] = useState(null);
+  const [assignmentInfo, setAssignmentInfo] = useState(null); // QB-09: homework/quiz, due date, instructions
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -40,6 +45,10 @@ export const EnhancedAttemptPage = () => {
   const [submitProgress, setSubmitProgress] = useState(0);
   const [submitStage, setSubmitStage] = useState('');
   const [isMobileLayout, setIsMobileLayout] = useState(false);
+  // Phone (< 768 px): the question list is a slide-over panel opened from the top bar.
+  const [showQuestionList, setShowQuestionList] = useState(false);
+  const questionListToggleRef = useRef(null);
+  const questionListCloseRef = useRef(null);
   const mathfieldRef = useRef(null);
   const answersRef = useRef(answers); // 🚀 NEW: Reference to hold latest answers
 
@@ -61,6 +70,24 @@ export const EnhancedAttemptPage = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // The question-list panel: focus moves into it, Escape closes it and focus returns to the toggle.
+  useEffect(() => {
+    if (!showQuestionList) return undefined;
+    questionListCloseRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowQuestionList(false);
+        questionListToggleRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showQuestionList]);
+
+  useEffect(() => {
+    if (!isMobileLayout) setShowQuestionList(false);
+  }, [isMobileLayout]);
 
   // Determine if a question type is text-only (no math mode)
   const isTextOnlyQuestion = (questionType) => {
@@ -164,6 +191,7 @@ export const EnhancedAttemptPage = () => {
       const response = await axios.get(`${API}/public/enhanced-attempt/${attemptId}`);
       setAttempt(response.data.attempt);
       setAssessment(response.data.assessment);
+      setAssignmentInfo(response.data.assignment || null);
       if (response.data.attempt.answers) {
         setAnswers(response.data.attempt.answers);
       }
@@ -244,6 +272,14 @@ export const EnhancedAttemptPage = () => {
   }, []);
 
   const goToQuestion = useCallback((index) => setCurrentQuestionIndex(index), []);
+  const closeQuestionList = useCallback(() => {
+    setShowQuestionList(false);
+    questionListToggleRef.current?.focus();
+  }, []);
+  const goToQuestionFromList = useCallback((index) => {
+    setCurrentQuestionIndex(index);
+    closeQuestionList();
+  }, [closeQuestionList]);
   const goToNextQuestion = useCallback(() => {
     setCurrentQuestionIndex(prev => prev < (assessment?.questions?.length || 1) - 1 ? prev + 1 : prev);
   }, [assessment?.questions?.length]);
@@ -365,6 +401,13 @@ export const EnhancedAttemptPage = () => {
 
   const isFormative = assessment.assessmentMode === 'FORMATIVE_SINGLE_LONG_RESPONSE';
 
+  // QB-05: a question-bank copy declares its answer fields (part.responses) and figures. Its parts
+  // render through BankPartResponses; requiresDrawing() never gates them (it misreads bank parts).
+  const isBankCopy = (currentQuestion.parts || []).some((p) => Array.isArray(p.responses));
+  const bankFigures = Object.fromEntries((currentQuestion.figures || []).map((f) => [f.id, f]));
+  const bankStemFigureIds = currentQuestion.stemFigureIds || [];
+  const loadBankFigure = (figureId) => publicApi.getAttemptFigure(attemptId, currentQuestion.questionNumber, figureId);
+
   const shouldDraw = (entity, text) => {
     if (entity?.drawingEnabled === true) return true;
     if (entity?.drawingEnabled === false) return false;
@@ -401,25 +444,91 @@ export const EnhancedAttemptPage = () => {
         }
       }}
     >
-      <QuestionSidebar
-        assessment={assessment}
-        timeLeft={timeLeft}
-        answers={answers}
-        currentQuestionIndex={currentQuestionIndex}
-        flaggedQuestions={flaggedQuestions}
-        onGoToQuestion={goToQuestion}
-        onToggleFlag={toggleFlag}
-        onSubmit={() => handleSubmit(false)}
-        submitting={submitting}
-        isSaving={isSaving}
-        answerProgress={answerProgress}
-      />
+      {/* Desktop: the question list is a column. Phone: hidden here and opened as a panel. */}
+      <div className="hidden md:block shrink-0">
+        <QuestionSidebar
+          assessment={assessment}
+          timeLeft={timeLeft}
+          answers={answers}
+          currentQuestionIndex={currentQuestionIndex}
+          flaggedQuestions={flaggedQuestions}
+          onGoToQuestion={goToQuestion}
+          onToggleFlag={toggleFlag}
+          onSubmit={() => handleSubmit(false)}
+          submitting={submitting}
+          isSaving={isSaving}
+          answerProgress={answerProgress}
+        />
+      </div>
 
-      <div className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold text-gray-900">
+      {showQuestionList && (
+        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Questions">
+          {/* backdrop: a mouse/touch target only; the panel has its own labelled close button */}
+          <div aria-hidden="true" className="absolute inset-0 bg-black/40" onClick={closeQuestionList} />
+          <div className="absolute inset-y-0 left-0">
+            <QuestionSidebar
+              variant="drawer"
+              onClose={closeQuestionList}
+              closeButtonRef={questionListCloseRef}
+              assessment={assessment}
+              timeLeft={timeLeft}
+              answers={answers}
+              currentQuestionIndex={currentQuestionIndex}
+              flaggedQuestions={flaggedQuestions}
+              onGoToQuestion={goToQuestionFromList}
+              onToggleFlag={toggleFlag}
+              onSubmit={() => { setShowQuestionList(false); handleSubmit(false); }}
+              submitting={submitting}
+              isSaving={isSaving}
+              answerProgress={answerProgress}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* pb-36: the last field and Next can always scroll clear of the floating tool buttons */}
+      <div className="flex-1 min-w-0 overflow-y-auto pb-36" data-testid="attempt-main">
+        {/* Phone top bar: where am I, time left, and the question list */}
+        <div className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-2"
+             data-testid="attempt-phone-bar">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900">
+              Question {currentQuestionIndex + 1} of {assessment.questions.length}
+            </p>
+            <p className="text-xs text-gray-600">
+              {answerProgress.answeredCount} / {answerProgress.totalItems} answered{isSaving ? ' · saving…' : ''}
+            </p>
+          </div>
+          {timeLeft !== null && (
+            <p className={`shrink-0 rounded-md px-2 py-1 text-sm font-bold ${timeLeft < 300 ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}
+               aria-label={`Time remaining ${formatTime(timeLeft)}`}>
+              {formatTime(timeLeft)}
+            </p>
+          )}
+          <button
+            ref={questionListToggleRef}
+            type="button"
+            onClick={() => setShowQuestionList(true)}
+            aria-expanded={showQuestionList}
+            aria-haspopup="dialog"
+            className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            Questions
+          </button>
+        </div>
+        <div className="max-w-4xl mx-auto p-4 md:p-8">
+          {assignmentInfo && (assignmentInfo.kind !== 'assessment' || assignmentInfo.due_at || assignmentInfo.instructions) && (
+            <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-900" data-testid="assignment-banner">
+              <p className="font-medium">
+                {KIND_LABELS[assignmentInfo.kind] || 'Assessment'}
+                {assignmentInfo.due_at ? ` · due ${formatDue(assignmentInfo.due_at)}` : ''}
+              </p>
+              {assignmentInfo.instructions && <p className="mt-1 whitespace-pre-line">{assignmentInfo.instructions}</p>}
+            </div>
+          )}
+          <div className="bg-white rounded-lg shadow-sm p-4 md:p-6 mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-xl md:text-2xl font-bold text-gray-900">
                 Question {currentQuestion.questionNumber}
               </h2>
               <div className="flex items-center gap-3">
@@ -451,7 +560,12 @@ export const EnhancedAttemptPage = () => {
 
             <FigureList figures={getFigures(currentQuestion)} className="mt-2" />
 
-            {currentQuestion.questionType === 'STRUCTURED_WITH_PARTS' && (() => {
+            {isBankCopy && bankStemFigureIds.map((id) => (
+              <BankFigure key={`${currentQuestion.questionNumber}-${id}`} figureId={id} figure={bankFigures[id]}
+                           loadFigure={loadBankFigure} sourceKey={currentQuestion.questionNumber} />
+            ))}
+
+            {currentQuestion.questionType === 'STRUCTURED_WITH_PARTS' && !isBankCopy && (() => {
               const qNeedsDrawing = shouldDraw(currentQuestion, currentQuestion.questionBody);
               if (!qNeedsDrawing) return null;
               const sketchKey = `${currentQuestion.questionNumber}-drawing`;
@@ -483,6 +597,34 @@ export const EnhancedAttemptPage = () => {
               <div className="mt-6 space-y-6">
                 {currentQuestion.parts.map((part, idx) => {
                   const partAnswerKey = `${currentQuestion.questionNumber}-${part.partLabel}`;
+                  if (Array.isArray(part.responses)) {
+                    const partFigureIds = (part.figureIds || []).filter((id) => !bankStemFigureIds.includes(id));
+                    return (
+                      <section key={idx} className="border-l-4 border-blue-500 pl-4 py-2" aria-labelledby={`part-${partAnswerKey}`}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 id={`part-${partAnswerKey}`} className="font-bold text-blue-700">({part.partLabel})</h3>
+                          <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                            {part.maxMarks} {part.maxMarks === 1 ? 'mark' : 'marks'}
+                          </span>
+                        </div>
+                        <div className="prose max-w-none">
+                          <LaTeXRenderer text={part.partPrompt || ''} />
+                        </div>
+                        {partFigureIds.map((id) => (
+                          <BankFigure key={`${currentQuestion.questionNumber}-${id}`} figureId={id} figure={bankFigures[id]}
+                           loadFigure={loadBankFigure} sourceKey={currentQuestion.questionNumber} />
+                        ))}
+                        <div className="mt-3">
+                          <BankPartResponses
+                            part={part}
+                            fieldIdPrefix={`q${currentQuestion.questionNumber}`}
+                            value={answers[partAnswerKey]}
+                            onChange={(value) => handleAnswerChange(partAnswerKey, value)}
+                          />
+                        </div>
+                      </section>
+                    );
+                  }
                   const partNeedsDrawing = shouldDraw(part, part.partPrompt);
                   let savedDrawingData = null;
                   if (partNeedsDrawing && answers[partAnswerKey]) {
@@ -728,7 +870,7 @@ export const EnhancedAttemptPage = () => {
           )}
 
           {(assessment.calculatorAllowed || assessment.mathKeyboardEnabled) && (
-            <div className="fixed right-4 bottom-8 flex flex-col gap-2 z-50">
+            <div className="fixed right-3 bottom-4 md:right-4 md:bottom-8 flex flex-col gap-2 z-50">
               {assessment.calculatorAllowed && (
                 <button
                   onClick={() => setShowCalculator(v => !v)}
@@ -743,8 +885,9 @@ export const EnhancedAttemptPage = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
                       d="M9 7H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-2M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" />
                   </svg>
-                  Calculator
-                  {showCalculator && <span className="text-xs opacity-70">(drag to move)</span>}
+                  <span className="hidden sm:inline">Calculator</span>
+                  <span className="sr-only sm:hidden">Calculator</span>
+                  {showCalculator && <span className="hidden sm:inline text-xs opacity-70">(drag to move)</span>}
                 </button>
               )}
 
@@ -762,8 +905,9 @@ export const EnhancedAttemptPage = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
                       d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                   </svg>
-                  Maths Keyboard
-                  {showMathKeyboard && <span className="text-xs opacity-70">(drag to move)</span>}
+                  <span className="hidden sm:inline">Maths Keyboard</span>
+                  <span className="sr-only sm:hidden">Maths Keyboard</span>
+                  {showMathKeyboard && <span className="hidden sm:inline text-xs opacity-70">(drag to move)</span>}
                 </button>
               )}
             </div>
@@ -773,7 +917,7 @@ export const EnhancedAttemptPage = () => {
             <button
               onClick={goToPreviousQuestion}
               disabled={currentQuestionIndex === 0}
-              className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 md:px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
@@ -784,7 +928,7 @@ export const EnhancedAttemptPage = () => {
             {currentQuestionIndex < assessment.questions.length - 1 ? (
               <button
                 onClick={goToNextQuestion}
-                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                className="px-4 md:px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
               >
                 Next
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

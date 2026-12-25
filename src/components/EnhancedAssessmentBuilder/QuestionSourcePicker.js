@@ -13,7 +13,10 @@ import React from 'react';
 export const SOURCES = [
   { id: 'upload', name: 'Upload a file', description: 'Word or PDF: a worksheet, Blue Task or past paper', icon: '📤' },
   { id: 'ai', name: 'Generate with AI', description: 'Questions on a topic you choose', icon: '🤖' },
-  { id: 'bank', name: 'Question bank', description: 'Questions BlueAI has already checked', icon: '📚' },
+  // QB-08: the curated, reviewed BlueAI bank, added as locked copies.
+  { id: 'blueai', name: 'BlueAI bank', description: 'Questions BlueAI has already checked', icon: '🔷' },
+  // The teacher's own saved questions (QuestionBankPicker).
+  { id: 'bank', name: 'My saved questions', description: 'Questions you have saved before', icon: '📚' },
   { id: 'write', name: 'Write my own', description: 'Start from a blank question', icon: '✏️' },
 ];
 
@@ -21,6 +24,8 @@ export function isSourceAvailable(sourceId, assessmentMode) {
   // Bank questions lose their parts and figures on the way in until the new
   // converter lands (backend #393), so they can't fill structured questions yet.
   if (sourceId === 'bank' && assessmentMode === 'EXAM_STRUCTURED_GCSE_STYLE') return false;
+  // BlueAI bank questions are structured; Formative takes long-response questions only (QB-08).
+  if (sourceId === 'blueai') return assessmentMode === 'EXAM_STRUCTURED_GCSE_STYLE' || assessmentMode === 'SUMMATIVE_MULTI_QUESTION';
   return true;
 }
 
@@ -30,10 +35,11 @@ const QuestionSourcePicker = ({
   onUpload,
   onGenerate,
   onBank,
+  onBlueaiBank,
   onWrite,
   writeDisabledReason,
 }) => {
-  const handlers = { upload: onUpload, ai: onGenerate, bank: onBank, write: onWrite };
+  const handlers = { upload: onUpload, ai: onGenerate, blueai: onBlueaiBank, bank: onBank, write: onWrite };
   const shown = SOURCES.filter((s) => handlers[s.id] && isSourceAvailable(s.id, assessmentMode));
 
   if (variant === 'add') {
